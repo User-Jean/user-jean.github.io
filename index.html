@@ -7,19 +7,16 @@
     <title>Jean Rojas</title>
     <link rel="stylesheet" href="styles.css">
     <link rel="stylesheet" href="fontawesome/css/all.min.css">
-    <link rel="stylesheet" href="fontawesome/css/solid.min.css">
-    <link rel="stylesheet" href="fontawesome/css/brands.min.css">
-
 </head>
 <body>
     <nav class="nav">
-        <div onclick="home()" class="nav__logo">
-            <div class="logo">J</div>
+        <button class="nav__logo" data-goto="0" aria-label="Home">
+            <span class="logo">J</span>
             <span>Jean Rojas</span>
-        </div>
+        </button>
         <ul class="nav__content">
-            <li class="nav__content__item" onclick="aboutMe()">About</li>
-            <li class="nav__content__item">Blog</li>
+            <li><button class="nav__content__item" data-goto="1">About</button></li>
+            <li><button class="nav__content__item" disabled>Blog</button></li>
         </ul>
         <div class="nav__social__network">
             <i class="fab fa-linkedin"></i>
@@ -28,63 +25,40 @@
         </div>
     </nav>
 
-    <div class="container" id="container">
-        <section class="section section__home" id="home">
-            <div class="tree__wrap" aria-hidden="true">
-                <svg class="tree" id="tree" viewBox="0 0 1600 900" preserveAspectRatio="xMinYMin slice"></svg>
-            </div>
+    <!-- Escena fija: cielo + capas de árboles (forest.js genera las capas lejanas) -->
+    <div class="scene" id="scene" aria-hidden="true">
+        <div class="layer layer--hero">
+            <svg class="tree" id="tree" viewBox="0 0 1600 900" preserveAspectRatio="xMinYMin slice"></svg>
+        </div>
+        <div class="ground"></div>
+    </div>
 
+    <!-- Paradas del recorrido -->
+    <main class="stops">
+        <section class="stop-panel stop-panel--home" data-stop-panel id="home">
             <div class="presentation">
                 <div class="presentation__title">
                     <div>Hi,</div>
                     <div>I’m Jean Rojas</div>
                     <div>web developer</div>
                 </div>
-                <p class="presentation__subtitle">Backend Developer / Frotend Developer</p>
-                
+                <p class="presentation__subtitle">Backend Developer / Frontend Developer</p>
             </div>
-            
+            <p class="scroll-hint">Scroll to enter the forest <span aria-hidden="true">↓</span></p>
         </section>
-        <section class="section section__about" id="about">
-            <div class="leaf leaf__animate1"></div>
-            <div class="leaf leaf__animate2"></div>
-            <div class="leaf leaf__animate3"></div>
-            <div class="leaf leaf__animate4"></div>
-            <div class="leaf leaf__animate5"></div>
-            <div class="leaf leaf__animate6"></div>
-            <div class="leaf leaf__animate7"></div>
-            <div class="leaf leaf__animate8"></div>
-            <div class="leaf leaf__animate9"></div>
-            <div class="leaf leaf__animate10"></div>
-            <div class="leaf leaf__animate11"></div>
-            <div class="leaf leaf__animate12"></div>
-            
-            <div class="about">
-                <div class="about__title">About Me</div>
-                <div class="about__description">I'm web developer located Peru. I have a serius passion for the tecnology and his new features. My hobbie is play video games.<br>
-                Interested in the networking, artificial intelligence and cybersecurity.
-                <br><br>
-                <button onclick="showSkills()" class="btn">Skills</button>
-                </div>
-            </div>
-            <div class="leaf leaf__skills leaf__animate35" data-element="leaf__skills" data-identifier="leaf__animate35">Java</div>
-            <div class="leaf leaf__skills leaf__animate40" data-element="leaf__skills" data-identifier="leaf__animate40">JS</div>
-            <div class="leaf leaf__skills leaf__animate45" data-element="leaf__skills" data-identifier="leaf__animate45">HTML</div>
-            <div class="leaf leaf__skills leaf__animate50" data-element="leaf__skills" data-identifier="leaf__animate50">CSS</div>
-            <div class="leaf leaf__skills leaf__animate55" data-element="leaf__skills" data-identifier="leaf__animate55">Spring</div>
-            <div class="leaf leaf__skills leaf__animate60" data-element="leaf__skills" data-identifier="leaf__animate60">React</div>
-            
-            
+
+        <section class="stop-panel stop-panel--about" data-stop-panel id="about">
+            <p class="stop-panel__eyebrow">01 · The roots</p>
+            <h2 class="stop-panel__title">About me</h2>
+            <p>I’m a backend developer based in Peru. I build the parts of a system nobody sees but everything depends on, mostly with Java and Spring.</p>
+            <p>Lately I’ve been looking up from the code to the whole forest: how services talk to each other, how they scale, fail and recover. That’s the path I’m on, from backend developer to software architect.</p>
+            <p class="stop-panel__interests">Also into networking, artificial intelligence, cybersecurity and a good video game.</p>
         </section>
-        <section clasS="section section__skills" id="skills">
-            SKILLS
-        </section>
-    </div>
+    </main>
 
     <script src="fontawesome/js/all.min.js"></script>
-    <script src="fontawesome/js/solid.min.js"></script>
-    <script src="fontawesome/js/brands.min.js"></script>
-    <script src="index.js"></script>
+    <script src="forest.js"></script>
     <script src="tree.js"></script>
+    <script src="index.js"></script>
 </body>
 </html>

@@ -6,88 +6,77 @@
 
 body{
     margin: 0;
-    font-family: 'Source Code Pro', monospace;
     overflow: hidden;
-}
-
-ul{  
-    list-style: none;
-    padding-left: 0;
-}
-
-.container{
-    height: 100vh;
-    transition: all 2s;
-    position: relative;
-}
-
-.section {
-    width: 100vw;
-    height: 100vh;
-    position: absolute;
-    top: 0;
-}
-
-.section:nth-child(odd){
-    background: linear-gradient(90deg, rgb(81,122,140) 0%, rgb(208,226,233) 100%)
-}
-
-.section:nth-child(even){
-    background: linear-gradient(90deg, rgb(208,226,233) 0%, rgb(81,122,140) 100%)
-}
-
-.section__home{
-    left: 0;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: flex-end;
-    padding-right: 8vw;
-}
-
-.section__about{
-    left: 100vw;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-}
-
-.section__skills{
-    left: 200vw;
-}
-
-.container.page1 {
-    transform: translateX(0);
-}
-
-.container.page2{
-    transform: translateX(-100vw);
-}
-
-.presentation{
-    position: relative;
-    z-index: 1;
-    font-size: clamp(40px, 5vw, 84px);
+    overscroll-behavior: none;
+    font-family: 'Source Code Pro', monospace;
+    background: rgb(81,122,140);
     color: #fff;
 }
 
-/* Árbol estático (tree.js). Cubre toda la portada; el tronco queda bajo el menú borroso */
-.tree__wrap{
-    position: absolute;
+ul{
+    list-style: none;
+    padding-left: 0;
+    margin: 0;
+}
+
+button{
+    font: inherit;
+    color: inherit;
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+}
+
+/* ---------- Escena (fija) ---------- */
+.scene{
+    position: fixed;
     inset: 0;
     overflow: hidden;
+    background: linear-gradient(90deg, rgb(81,122,140) 0%, rgb(208,226,233) 100%);
+}
+
+.layer{
+    position: absolute;
+    inset: 0;
+    will-change: transform, opacity;
     pointer-events: none;
 }
 
-.tree{
+.layer svg{
     width: 100%;
     height: 100%;
     display: block;
 }
 
+/* Velo de niebla entre capas: mismo degradado que el cielo */
+.veil{
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, rgb(81,122,140) 0%, rgb(208,226,233) 100%);
+    will-change: opacity;
+    pointer-events: none;
+}
+
+/* Suelo: oscurece un poco la parte baja para asentar los árboles */
+.ground{
+    position: absolute;
+    inset: auto 0 0 0;
+    height: 35vh;
+    background: linear-gradient(180deg, transparent 0%, rgba(20, 40, 45, .25) 100%);
+    pointer-events: none;
+}
+
 .tree__trunk{
     fill: #34505B;
+}
+
+.forest__grass{
+    fill: #48685F;
+}
+
+.forest__grass--light{
+    fill: #5E8573;
 }
 
 .tree__twigs{
@@ -96,6 +85,28 @@ ul{
     stroke-linecap: round;
     stroke-linejoin: round;
     opacity: .5;
+}
+
+/* ---------- Recorrido ---------- */
+.stop-panel{
+    position: fixed;
+    z-index: 1;
+    will-change: opacity, transform;
+}
+
+/* Parada 0: portada */
+.stop-panel--home{
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-end;
+    padding-right: 8vw;
+    pointer-events: none;
+}
+
+.presentation{
+    font-size: clamp(40px, 5vw, 84px);
 }
 
 .presentation__title{
@@ -107,25 +118,70 @@ ul{
     font-size: 18px;
 }
 
-/* About ME */
-.about{
-    color: #fff;
-    width: 30em;
+.scroll-hint{
+    position: absolute;
+    bottom: 4vh;
+    left: calc(108px + (100% - 108px) / 2);
+    transform: translateX(-50%);
+    margin: 0;
+    font-size: 14px;
+    letter-spacing: 2px;
+    opacity: .85;
 }
 
-.about__title{
-    font-size: 84px;
+.scroll-hint span{
+    display: inline-block;
+    animation: hint-bounce 1.8s ease-in-out infinite;
 }
 
-.about__description{
-
+@keyframes hint-bounce{
+    50%{ transform: translateY(5px); }
 }
 
+/* Parada 1: About */
+.stop-panel--about{
+    top: 50%;
+    right: 8vw;
+    margin-top: -12em;
+    width: min(34em, calc(100vw - 108px - 16vw));
+    padding: 2.2em 2.4em;
+    font-size: 17px;
+    line-height: 1.65;
+    background: rgba(20, 40, 45, .55);
+    border-left: 2px solid #82B398;
+}
+
+.stop-panel__eyebrow{
+    margin: 0;
+    font-size: 13px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: #A9C98F;
+}
+
+.stop-panel__title{
+    margin: .2em 0 .6em;
+    font-size: clamp(36px, 4vw, 64px);
+    font-weight: 400;
+    line-height: 1;
+}
+
+.stop-panel p{
+    margin: 0 0 1em;
+}
+
+.stop-panel__interests{
+    opacity: .8;
+    font-size: 15px;
+}
+
+/* ---------- Menú ---------- */
 .nav{
     position: fixed;
     display: flex;
     flex-direction: column;
     height: 100vh;
+    width: 108px;
     justify-content: space-between;
     align-items: center;
     z-index: 2;
@@ -135,18 +191,18 @@ ul{
 }
 
 .nav__logo{
-    color: white;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
     line-height: 1;
-    cursor: pointer;
 }
 
-.nav__logo span{
+.nav__logo span:last-child{
     font-size: 12px;
 }
 
 .logo{
     font-size: 100px;
-    text-align: center;
 }
 
 .nav__content{
@@ -155,166 +211,41 @@ ul{
     flex-direction: column;
 }
 
-.nav__content__item:first-child{
+.nav__content li:first-child{
     border-top: 1px solid #fff;
 }
 
-.nav__content__item{
-    padding: .8em 1.5em;
-    font-size: 18px;
-    text-align: center;
-    color: #fff;
-    cursor: pointer;
+.nav__content li{
     border-bottom: 1px solid #fff;
 }
 
+.nav__content__item{
+    display: block;
+    width: 100%;
+    padding: .8em 1.5em;
+    font-size: 18px;
+    text-align: center;
+    transition: background-color .3s;
+}
+
+.nav__content__item.is-active{
+    background-color: rgba(255,255,255,.15);
+}
+
+.nav__content__item:disabled{
+    cursor: default;
+    opacity: .6;
+}
+
 .nav__social__network{
-    color: #fff;
     margin-bottom: 3em;
 }
 
-.leaf{
-    position: absolute;
-    width: 30px;
-    height: 30px;
-    background-color: #82B398;
-    border-radius: 30px 0;
-    top: -30px;
-    transform: rotate(0deg);
-}
-
-.leaf__skills{
-    width: 5em;
-    height: 5em;
-    border-radius: 100% 0%;
-    transform: rotate(0deg);
-    display: flex;
-    font-size: 1.2em;
-    justify-content: center;
-    align-items: center;
-    font-weight: 500;
-    color: #fff;
-    top: -5em;
-}
-
-
-.leaf__animate35{
-    left: 25%;
-    animation: leafskills 4.5s 3.75s linear;
-}
-.leaf__animate40{
-    border-radius: 0 100%;
-    left: 35%;
-    animation: leafskills 4.5s .75s linear;
-}
-.leaf__animate45{
-    border-radius: 0 100%;
-    left: 45%;
-    animation: leafskills 4.5s 2.25s linear;
-}
-.leaf__animate50{
-    left: 55%;
-    animation: leafskills 4.5s linear;
-}
-.leaf__animate55{
-    left: 65%;
-    animation: leafskills 4.5s 1.5s linear;
-}
-.leaf__animate60{
-    border-radius: 0 100%;
-    left: 75%;
-    animation: leafskills 4.5s 3s linear;
-}
-
-.leaf__animate1{
-    left: 80%;
-    animation: leafanimate1 7s linear infinite;
-}
-
-.leaf__animate2{
-    left: 90%;
-    animation: leafanimate2 6s 2s linear infinite;
-}
-
-.leaf__animate3{
-    left: 85%;
-    animation: leafanimate2 6.5s 1s linear infinite;
-}
-
-.leaf__animate4{
-    left: 95%;
-    animation: leafanimate2 5s 2s linear infinite;
-}
-
-.leaf__animate5{
-    left: 92%;
-    animation: leafanimate2 6.7s 3s linear infinite;
-}
-
-.leaf__animate6{
-    left: 87%;
-    animation: leafanimate2 7.5s linear infinite;
-}
-
-.leaf__animate7{
-    left: 30%;
-    animation: leafanimate2 7.5s 2s linear infinite;
-}
-
-.leaf__animate8{
-    left: 10%;
-    animation: leafanimate2 6.5s 1s linear infinite;
-}
-
-.leaf__animate9{
-    left: 20%;
-    animation: leafanimate2 5.5s linear infinite;
-}
-
-.leaf__animate10{
-    left: 25%;
-    animation: leafanimate2 7s 1s linear infinite;
-}
-
-.leaf__animate11{
-    left: 15%;
-    animation: leafanimate2 6s linear infinite;
-}
-
-.leaf__animate12{
-    left: 17%;
-    animation: leafanimate2 7.5s 2s linear infinite;
-}
-
-@keyframes leafanimate1 {
-    30%{
-        transform: rotate(70deg) translate3d(200px, 400px, 0);
+@media (prefers-reduced-motion: reduce){
+    .stop-panel{
+        transition: opacity .4s;
     }
-    100%{
-        transform: rotate(180deg) translate3d(200px, -100vh, 0);
+    .scroll-hint span{
+        animation: none;
     }
 }
-
-@keyframes leafanimate2 {
-    30%{
-        transform: rotate(70deg) translate3d(200px, 400px, 0);
-    }
-    100%{
-        transform: rotate(180deg) translate3d(200px, -100vh, 0);
-    }    
-}
-
-@keyframes leafskills {
-    100%{
-        transform: rotate(-50deg) translate3d(-70vh, 70vh, 0);
-    }
-}
-
-.btn{
-    padding: .8em 1.2em;
-    font-family: 'Source Code Pro', monospace;
-    border: none;
-    cursor: pointer;
-}
-
-
