@@ -1,5 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Source+Code+Pro:ital,wght@0,200;0,300;0,400;0,500;1,200;1,300;1,400;1,500&display=swap');
-
 *{
     box-sizing: border-box;
 }
@@ -26,6 +24,75 @@ button{
     border: none;
     padding: 0;
     cursor: pointer;
+}
+
+/* ---------- Pantalla de carga ---------- */
+.loader{
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    background: linear-gradient(90deg, rgb(81,122,140) 0%, rgb(208,226,233) 100%);
+    color: #fff;
+    /* Empieza invisible y solo aparece si la carga tarda más de 400 ms: en cargas
+       rápidas no llega a verse (si apareciera siempre, al recargar se vería
+       página → pantalla de carga → página, un parpadeo). Red de seguridad sin
+       JavaScript: se retira sola a los 8 s. */
+    opacity: 0;
+    animation: loader-appear .3s ease 400ms forwards, loader-fallback 0s 8s forwards;
+}
+
+@keyframes loader-appear{
+    to{ opacity: 1; }
+}
+
+.loader__logo{
+    font-size: 72px;
+    line-height: 1;
+}
+
+.loader__text{
+    font-size: 13px;
+    letter-spacing: 3px;
+    opacity: .85;
+}
+
+.loader__bar{
+    position: relative;
+    width: 120px;
+    height: 2px;
+    overflow: hidden;
+    background: rgba(255, 255, 255, .25);
+    border-radius: 2px;
+}
+
+.loader__bar::after{
+    content: "";
+    position: absolute;
+    inset: 0;
+    width: 40%;
+    background: #A9C98F;
+    border-radius: 2px;
+    animation: loader-slide 1.1s ease-in-out infinite;
+}
+
+@keyframes loader-slide{
+    0%{ transform: translateX(-100%); }
+    100%{ transform: translateX(250%); }
+}
+
+@keyframes loader-fallback{
+    0%, 100%{ opacity: 0; visibility: hidden; }
+}
+
+/* Antes de que llegue el script, solo se ve la portada (evita paneles superpuestos) */
+[data-stop-panel]:not(#home){
+    opacity: 0;
+    visibility: hidden;
 }
 
 /* ---------- Escena (fija) ---------- */
@@ -123,8 +190,24 @@ button{
 }
 
 .forest__leaves{
-    fill: #6A9E7E;
-    fill-opacity: .75;
+    fill: #5E9373;
+    fill-opacity: .92;
+}
+
+/* masa de follaje detrás de las hojas: mismo color, da cuerpo a la copa */
+.forest__leaves--mass{
+    fill-opacity: .85;
+}
+
+/* volumen de la madera de los árboles del fondo (forest.js) */
+.forest__bark-shade{
+    fill: #22363E;
+    opacity: .16;
+}
+
+.forest__bark-light{
+    fill: #557883;
+    opacity: .16;
 }
 
 .forest__grass{
@@ -523,6 +606,11 @@ button{
     }
     .scroll-hint .hint__arrow{
         animation: none;
+    }
+    .loader__bar::after{
+        animation: none;
+        width: 100%;
+        opacity: .6;
     }
 }
 

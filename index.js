@@ -45,21 +45,42 @@
     LAYERS.slice().reverse().forEach(({ z, seed }) => {
         const div = document.createElement("div");
         div.className = "layer";
-        div.appendChild(Forest.buildLayer(z, seed));
+        const build = () => Forest.buildLayer(z, seed);
+        div.appendChild(build());
         scene.insertBefore(div, hero);
         const veil = document.createElement("div");
         veil.className = "veil";
         scene.insertBefore(veil, hero);
-        const layer = { el: div, z, veil, forest: true };
+        const layer = { el: div, z, veil, forest: true, build };
         layers.push(layer);
         forest.unshift(layer); // forest queda ordenado de cerca a lejos
     });
     // Pasto en primer plano, justo detrás del roble (el tronco queda delante)
     const grass = document.createElement("div");
     grass.className = "layer";
-    grass.appendChild(Forest.buildGrassLayer(GRASS_Z, 7));
+    const buildGrass = () => Forest.buildGrassLayer(GRASS_Z, 7);
+    grass.appendChild(buildGrass());
     scene.insertBefore(grass, hero);
-    layers.push({ el: grass, z: GRASS_Z, alpha: 0.9 });
+    layers.push({ el: grass, z: GRASS_Z, alpha: 0.9, build: buildGrass });
+
+    // Encuadre del roble: en escritorio su parte izquierda (ramitas finas) queda bajo el
+    // menú lateral borroso; en móvil el menú va arriba, así que se desplaza el roble a la
+    // izquierda para lograr el mismo encuadre (tronco pegado al borde).
+    const heroSvg = hero.querySelector("svg");
+    function frameHero() {
+        const shift = window.innerWidth <= 760 ? 110 : 0; // unidades del dibujo (1600×900)
+        heroSvg.setAttribute("viewBox", `${shift} 0 ${Forest.W} ${Forest.H}`);
+    }
+    frameHero();
+
+    // Regenera el bosque y la hierba alrededor del punto de fuga actual (el roble es fijo).
+    // Se usa al cambiar mucho el tamaño de la ventana, p. ej. al girar el móvil.
+    function rebuildForest() {
+        for (const l of layers) {
+            if (!l.build) continue;
+            l.el.replaceChild(l.build(), l.el.querySelector("svg"));
+        }
+    }
     layers.push({ el: hero, z: HERO_Z, alpha: 1 });
 
     const lerp = (a, b, t) => a + (b - a) * t;
@@ -157,7 +178,8 @@
         // Al dibujarse en un canvas no se respeta "xMinYMin slice", así que se recorta a
         // mano: el viewBox pasa a ser exactamente la zona visible en pantalla.
         const s = Math.max(window.innerWidth / Forest.W, window.innerHeight / Forest.H);
-        clone.setAttribute("viewBox", `0 0 ${(window.innerWidth / s).toFixed(2)} ${(window.innerHeight / s).toFixed(2)}`);
+        const x0 = svg.viewBox.baseVal ? svg.viewBox.baseVal.x : 0; // p. ej. el roble desplazado en móvil
+        clone.setAttribute("viewBox", `${x0} 0 ${(window.innerWidth / s).toFixed(2)} ${(window.innerHeight / s).toFixed(2)}`);
         clone.setAttribute("preserveAspectRatio", "none");
         const url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(clone)], { type: "image/svg+xml" }));
         try {
@@ -335,18 +357,51 @@
     navItems.forEach(n => n.addEventListener("click", () => goTo(Number(n.dataset.goto))));
 
     let resizeTimer;
+    // Al cambiar el tamaño: se reajusta al momento, y cuando deja de cambiar (400 ms) se
+    // regenera el bosque solo si el punto de fuga se movió mucho (p. ej. al girar el
+    // móvil). Nunca se recarga la página: la barra de direcciones del móvil o las
+    // herramientas de desarrollo cambian el tamaño a menudo y provocaban recargas.
     window.addEventListener("resize", () => {
-        if (Math.abs(vanishingX(window.innerWidth, window.innerHeight) - Forest.VP.x) > 120) {
-            location.reload(); // el bosque se genera alrededor del punto de fuga
-            return;
-        }
-        setOrigin(); render();
-        if (useRaster) { clearTimeout(resizeTimer); resizeTimer = setTimeout(rasterizeAll, 400); }
+        frameHero(); setOrigin(); render();
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(() => {
+            const vx = vanishingX(window.innerWidth, window.innerHeight);
+            if (Math.abs(vx - Forest.VP.x) > 120) {
+                Forest.VP.x = vx;
+                rebuildForest();
+                setOrigin(); render();
+            }
+            if (useRaster) rasterizeAll().catch(() => { rasterReady = false; });
+        }, 400);
     });
     if (useRaster) window.addEventListener("load", () => rasterizeAll().catch(() => { rasterReady = false; }));
     setOrigin();
     render();
     navItems.forEach(n => n.classList.toggle("is-active", Number(n.dataset.goto) === current));
+
+    // --- Pantalla de carga ---
+    // Se retira cuando ya está todo: el bosque (generado arriba, de forma síncrona), la
+    // página cargada (iconos y estilos) y la tipografía; como mucho a los 6 s. En cargas
+    // rápidas nunca llegó a verse (el CSS la muestra solo pasados 400 ms).
+    const loader = document.getElementById("loader");
+    if (loader) {
+        const pageLoaded = new Promise(r => document.readyState === "complete" ? r() : window.addEventListener("load", r, { once: true }));
+        const fontsReady = document.fonts
+            ? Promise.all([document.fonts.load('400 16px "Source Code Pro"'), document.fonts.ready]).catch(() => {})
+            : Promise.resolve();
+        const maxTime = new Promise(r => setTimeout(r, 6000));
+        Promise.race([Promise.all([pageLoaded, fontsReady]), maxTime]).then(() => {
+            // Se congela en la opacidad que tenga (0 si nunca apareció) y se desvanece
+            const shown = parseFloat(getComputedStyle(loader).opacity) || 0;
+            loader.style.animation = "none";
+            loader.style.opacity = shown;
+            if (shown === 0) { loader.remove(); return; }
+            void loader.offsetWidth; // aplica la opacidad actual antes de la transición
+            loader.style.transition = "opacity .45s ease";
+            loader.style.opacity = "0";
+            setTimeout(() => loader.remove(), 500);
+        });
+    }
 
     // Para pruebas: Journey.jump(0.5) coloca la cámara en un punto concreto sin animar
     window.Journey = { goTo, jump(x) { p = x; render(); }, rasterize: () => rasterizeAll() };

@@ -104,6 +104,26 @@ window.Forest = (function () {
             sx: size * 0.8,
         });
 
+        // Racimo de follaje en la punta de una ramita: una pequeña masa irregular (unas
+        // elipses solapadas) que da cuerpo a la copa, y hojas alrededor apuntando hacia
+        // fuera que dan el detalle del contorno. Todo del mismo color. En los árboles
+        // lejanos, menos hojas (allí son diminutas).
+        function cluster(x, y, angle) {
+            const far = s < 0.25;
+            const r = leafLen * between(1.0, 1.5) * (far ? 1.3 : 1);
+            const blobs = far ? 1 : 2;
+            for (let i = 0; i < blobs; i++) {
+                const cx = x + (rnd() - 0.5) * r, cy = y + (rnd() - 0.5) * r * 0.8;
+                parts.mass.push(ellipse(cx, cy, r * between(0.55, 0.85), r * between(0.4, 0.65), rnd() * 180));
+            }
+            const n = far ? 2 : 4 + Math.floor(rnd() * 3);
+            for (let i = 0; i < n; i++) {
+                const t = rnd() * Math.PI * 2, d = r * between(0.5, 1.05);
+                parts.leaves.push(leafPath(x + Math.cos(t) * d, y + Math.sin(t) * d * 0.8,
+                    t + (rnd() - 0.5) * 1.2, leafLen * (0.8 + rnd() * 0.5)));
+            }
+        }
+
         function twig(x, y, angle, len, width, depth, target, pull) {
             const x2 = x + Math.cos(angle) * len, y2 = y + Math.sin(angle) * len;
             const kink = between(-0.18, 0.18) * len;
@@ -111,12 +131,7 @@ window.Forest = (function () {
             const my = (y + y2) / 2 + Math.sin(angle + Math.PI / 2) * kink;
             parts.twigs[width > 5 ? 0 : width > 2 ? 1 : 2].push(`M${f1(x)},${f1(y)} L${f1(mx)},${f1(my)} L${f1(x2)},${f1(y2)}`);
             if (depth === 0 || len < 4) {
-                // Racimo de 3-6 hojas en cada punta (2-3 en los árboles lejanos, donde son diminutas)
-                const n = s < 0.25 ? 2 + Math.floor(rnd() * 2) : 3 + Math.floor(rnd() * 4);
-                for (let i = 0; i < n; i++) {
-                    parts.leaves.push(leafPath(x2 + (rnd() - 0.5) * leafLen * 1.6, y2 + (rnd() - 0.5) * leafLen * 1.4,
-                        angle + (rnd() - 0.5) * 2.8, leafLen * (0.8 + rnd() * 0.5)));
-                }
+                cluster(x2, y2, angle);
                 return;
             }
             // y alguna hoja suelta a lo largo de la ramita
@@ -133,6 +148,7 @@ window.Forest = (function () {
 
         // Sin las ramificaciones más finas: 2 niveles de ramitas (el roble principal usa 4-5)
         function sprout(H, pts, from, to, every, gravity) {
+            if (s < 0.25) every *= 2; // árboles lejanos: la mitad de ramitas (no se distinguen)
             for (let i = Math.floor(pts.length * from); i < pts.length * to; i += every + Math.floor(rnd() * every)) {
                 const p = pts[i];
                 if (rnd() < 0.45) {
@@ -160,6 +176,7 @@ window.Forest = (function () {
             }
             const pts = polyline(knots, w * s, Math.max(w * 0.25, 2) * s, steps * 8, rnd);
             parts.wood.push(taperedShape(pts));
+            if (s >= 0.25) parts.spines.push(pts);
             knot(pts[0]);
             parts.wood.push(circle(x, y, pts[pts.length - 1].w / 2));
             sprout(H, pts, 0.3, 0.9, 5, 0.4);
@@ -173,8 +190,10 @@ window.Forest = (function () {
             if (withTrunk) {
                 const trunk = sampleGnarly(rnd, [[95, 960], [80, 780], [130, 520], [150, 340]].map(H.P), 190 * s, 110 * s, 40, 5, 8 * s);
                 parts.wood.push(taperedShape(trunk.concat(limb.slice(1))));
+                if (s >= 0.25) parts.spines.push(trunk.concat(limb.slice(1)));
             } else {
                 parts.wood.push(taperedShape(limb));
+                if (s >= 0.25) parts.spines.push(limb);
                 knot(limb[0]);
             }
             knot(limb[limb.length - 1]);
@@ -182,6 +201,7 @@ window.Forest = (function () {
             const m = limb[31], o = (dx, dy) => [m.x + H.h * dx * s * H.sx, m.y + dy * s * H.size];
             const mid = sampleGnarly(rnd, [[m.x, m.y], o(180, 20), o(360, -40), o(520, -220)], 32 * s, 8 * s, 60, 6, 24 * s);
             parts.wood.push(taperedShape(mid));
+            if (s >= 0.25) parts.spines.push(mid);
             knot(mid[0]); knot(mid[mid.length - 1]);
 
             subLimb(H, limb[20], -0.25, between(150, 210), 34);
@@ -214,6 +234,7 @@ window.Forest = (function () {
             const center = sampleGnarly(rnd, [[cx, cy + 40 * s], [cx + l * 15 * s, cy - 120 * s],
                 [cx + l * 60 * s, cy - 280 * s], [tipX, tipY]], 70 * s, 12 * s, 50, 5, 16 * s);
             parts.wood.push(taperedShape(center));
+            if (s >= 0.25) parts.spines.push(center);
             knot(center[center.length - 1]);
             subLimb(C, center[18], -0.7, between(110, 160), 26);
             subLimb(C, center[34], -0.9, between(90, 130), 16);
@@ -228,6 +249,7 @@ window.Forest = (function () {
         const U = rnd() < 0.5 ? big : small;
         const upper = sampleGnarly(rnd, [[145, 420], [175, 280], [230, 130], [260, -60]].map(U.P), 80 * s, 14 * s, 48, 4, 18 * s);
         parts.wood.push(taperedShape(upper));
+        if (s >= 0.25) parts.spines.push(upper);
         knot(upper[0]); knot(upper[upper.length - 1]);
         subLimb(U, upper[24], 0.1, between(120, 160), 22);
         sprout(U, upper, 0.3, 0.95, 6, 0.4);
@@ -238,6 +260,42 @@ window.Forest = (function () {
     // Círculo como subtrazado (para juntar muchos en un solo "d")
     const circle = (cx, cy, r) =>
         `M${f1(cx - r)},${f1(cy)}a${f1(r)},${f1(r)} 0 1,0 ${f1(2 * r)},0a${f1(r)},${f1(r)} 0 1,0 ${f1(-2 * r)},0`;
+
+    // Elipse girada como subtrazado (coordenadas enteras: trazados ligeros)
+    function ellipse(cx, cy, rx, ry, rot) {
+        const a = rot * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), r0 = Math.round;
+        const p = (t) => [cx + rx * Math.cos(t) * c - ry * Math.sin(t) * s, cy + rx * Math.cos(t) * s + ry * Math.sin(t) * c];
+        const [x0, y0] = p(0), [x1, y1] = p(Math.PI);
+        return `M${r0(x0)},${r0(y0)}A${r0(rx)},${r0(ry)} ${r0(rot)} 1,1 ${r0(x1)},${r0(y1)}A${r0(rx)},${r0(ry)} ${r0(rot)} 1,1 ${r0(x0)},${r0(y0)}Z`;
+    }
+
+    // Volumen de la madera: franjas de luz (lado derecho, de donde viene la claridad) y de
+    // sombra (lado contrario), en pocos pasos muy transparentes para que el cambio sea suave.
+    function barkVolume(svg, spines) {
+        const LIGHT = [0.85, -0.5], STEPS = 2;
+        const shade = Array.from({ length: STEPS }, () => []), light = Array.from({ length: STEPS }, () => []);
+        for (const full of spines) {
+            // un punto de cada tres: franjas más ligeras, igual de suaves a esta distancia
+            const pts = full.filter((_, i) => i % 3 === 0 || i === full.length - 1);
+            if (pts.length < 3) continue;
+            const ns = pts.map((p, i) => {
+                const a = pts[Math.max(i - 1, 0)], b = pts[Math.min(i + 1, pts.length - 1)];
+                const dx = b.x - a.x, dy = b.y - a.y, l = Math.hypot(dx, dy) || 1;
+                return [-dy / l, dx / l];
+            });
+            const avg = ns.reduce((s, n) => s + n[0] * LIGHT[0] + n[1] * LIGHT[1], 0);
+            const sign = avg >= 0 ? 1 : -1;
+            const band = (side, off, wf) => taperedShape(pts.map((p, i) => ({
+                x: p.x + ns[i][0] * side * p.w * off, y: p.y + ns[i][1] * side * p.w * off, w: p.w * wf })));
+            for (let i = 0; i < STEPS; i++) {
+                const d = 0.2 * (i + 1);
+                shade[i].push(band(-sign, 0.5 - d / 2, d));
+                light[i].push(band(sign, 0.22, 0.12 + 0.14 * i));
+            }
+        }
+        shade.forEach(d => d.length && el("path", { d: d.join(" "), class: "forest__bark-shade" }, svg));
+        light.forEach(d => d.length && el("path", { d: d.join(" "), class: "forest__bark-light" }, svg));
+    }
 
     // Hoja suelta como subtrazado: base, punta y dos curvas laterales
     function leafPath(x, y, ang, len) {
@@ -304,7 +362,7 @@ window.Forest = (function () {
         const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: "xMinYMin slice", "aria-hidden": "true" });
         const baseGround = VP.y + EYE * k;
         const drawGrass = ground(svg, rnd, baseGround, k, `ground-${seed}`);
-        const parts = { wood: [], twigs: [[], [], []], leaves: [] };
+        const parts = { wood: [], spines: [], twigs: [[], [], []], mass: [], leaves: [] };
         const baseY = baseGround;
         const reach = 1400 / k; // metros a cada lado que caben en pantalla (con margen)
         for (const side of [-1, 1]) {
@@ -320,11 +378,13 @@ window.Forest = (function () {
         }
         // Un <path> para la madera, tres para las ramitas (por grosor) y uno para las hojas
         el("path", { d: parts.wood.join(" "), class: "tree__trunk" }, svg);
+        barkVolume(svg, parts.spines);
         const twigs = el("g", { class: "tree__twigs" }, svg);
         [6, 3, 1.2].forEach((w, i) => {
             if (parts.twigs[i].length) el("path", { d: parts.twigs[i].join(" "), "stroke-width": w }, twigs);
         });
         // Follaje: un único <path> por capa, de un solo color
+        el("path", { d: parts.mass.join(""), class: "forest__leaves forest__leaves--mass" }, svg);
         el("path", { d: parts.leaves.join(""), class: "forest__leaves" }, svg);
         drawGrass();
         return svg;

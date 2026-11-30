@@ -5,17 +5,29 @@
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Jean Rojas</title>
+    <!-- Tipografía: se pide cuanto antes; display=block evita que el texto se vea
+         primero con la fuente del sistema y luego cambie (parpadeo) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@300;400;500&display=block">
     <link rel="stylesheet" href="styles.css">
-    <link rel="stylesheet" href="fontawesome/css/all.min.css">
 </head>
 <body>
+    <!-- Pantalla de carga: tapa la página mientras se genera el bosque y llegan la
+         tipografía y los iconos; index.js la retira con un fundido -->
+    <div class="loader" id="loader" role="status" aria-live="polite">
+        <span class="loader__logo" aria-hidden="true">J</span>
+        <span class="loader__text">Entering the forest…</span>
+        <span class="loader__bar" aria-hidden="true"></span>
+    </div>
+
     <nav class="nav">
         <button class="nav__logo" data-goto="0" aria-label="Home">
             <span class="logo">J</span>
             <span>Jean Rojas</span>
         </button>
         <ul class="nav__content">
-            <li><button class="nav__content__item" data-goto="0" aria-label="Home" title="Home"><span class="nav__icon" aria-hidden="true"><i class="fas fa-home"></i></span><span class="nav__label">Home</span></button></li>
+            <li><button class="nav__content__item is-active" data-goto="0" aria-label="Home" title="Home"><span class="nav__icon" aria-hidden="true"><i class="fas fa-home"></i></span><span class="nav__label">Home</span></button></li>
             <li><button class="nav__content__item" data-goto="1" aria-label="About" title="About"><span class="nav__icon" aria-hidden="true"><i class="fas fa-user"></i></span><span class="nav__label">About</span></button></li>
             <li><button class="nav__content__item" data-goto="2" aria-label="Experience" title="Experience"><span class="nav__icon" aria-hidden="true"><i class="fas fa-briefcase"></i></span><span class="nav__label">Experience</span></button></li>
             <li><button class="nav__content__item" data-goto="3" aria-label="Contact" title="Contact"><span class="nav__icon" aria-hidden="true"><i class="fas fa-envelope"></i></span><span class="nav__label">Contact</span></button></li>
