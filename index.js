@@ -26,6 +26,15 @@
     const navItems = Array.from(document.querySelectorAll("[data-goto]"));
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+    // Punto de fuga (centro del sendero). La escena mide 1600×900 y se recorta desde la
+    // izquierda para llenar la pantalla; en pantallas estrechas (móvil en vertical) solo
+    // se ve su parte izquierda, así que el sendero se acerca al roble para quedar dentro.
+    function vanishingX(w, h) {
+        const visibleW = w / Math.max(w / Forest.W, h / Forest.H);
+        return visibleW < 1200 ? Math.round(visibleW * 0.62) : 980;
+    }
+    Forest.VP.x = vanishingX(window.innerWidth, window.innerHeight);
+
     // Construir capas, de la más lejana a la más cercana (orden de pintado)
     const layers = [];
     const hero = scene.querySelector(".layer--hero");
@@ -122,7 +131,8 @@
     // se muestra el canvas (escalar una imagen es barato); al llegar se vuelve al SVG,
     // que se ve nítido a cualquier escala. Chrome no lo necesita.
     // (?raster en la URL lo fuerza en cualquier navegador, para probarlo.)
-    const useRaster = /firefox/i.test(navigator.userAgent) || /[?&]raster\b/.test(location.search);
+    const useRaster = /firefox/i.test(navigator.userAgent) || /[?&]raster\b/.test(location.search) ||
+        window.matchMedia("(pointer: coarse)").matches; // móviles: escalar SVG también es caro
     const STYLE_PROPS = ["fill", "fill-opacity", "stroke", "stroke-width", "stroke-opacity",
         "stroke-linecap", "stroke-linejoin", "opacity"];
 
@@ -238,6 +248,15 @@
         clearTimeout(hint._t);
         hint._t = setTimeout(() => hint.classList.remove("is-visible"), EDGE_WINDOW);
     }
+    // ¿Se puede salir de la parada? Sobre una lista ya en su borde, el primer gesto solo
+    // arma la salida (y avisa); el segundo, en la misma dirección y a tiempo, la permite.
+    function passEdge(box, sign, now) {
+        if (!box) return true;
+        if (edgeArmed && edgeArmed.sign === sign && now < edgeArmed.until) return true;
+        edgeArmed = { sign, until: now + EDGE_WINDOW };
+        edgeHint(box, sign);
+        return false;
+    }
     function clearEdge() {
         edgeArmed = null;
         document.querySelectorAll(".edge-hint.is-visible").forEach(h => h.classList.remove("is-visible"));
@@ -273,30 +292,34 @@
         wheelAcc += d;
         if (Math.abs(wheelAcc) >= WHEEL_THRESHOLD) {
             gestureUsed = true;
-            // Sobre una lista que ya está en su borde: el primer gesto solo arma la salida
-            if (box && !(edgeArmed && edgeArmed.sign === sign && now < edgeArmed.until)) {
-                edgeArmed = { sign, until: now + EDGE_WINDOW };
-                edgeHint(box, sign);
-                return;
-            }
+            if (!passEdge(box, sign, now)) return;
             clearEdge();
             goTo(current + sign);
         }
     }, { passive: false });
 
     // Swipe en móvil
-    let touchY = null, touchInPanel = false;
+    // Dentro de una lista con scroll, deslizar la desplaza; si la lista no se movió (ya
+    // estaba en su borde), cuenta como intento de salir y pasa por la confirmación.
+    let touchY = null, touchBox = null, touchScroll = 0;
     window.addEventListener("touchstart", e => {
         touchY = e.touches[0].clientY;
-        touchInPanel = e.target instanceof Element && !!e.target.closest(".stop-panel__scroll");
+        touchBox = scrollBoxOf(e.target);
+        touchScroll = touchBox ? touchBox.scrollTop : 0;
     }, { passive: true });
-    window.addEventListener("touchmove", e => { if (!touchInPanel) e.preventDefault(); }, { passive: false });
+    window.addEventListener("touchmove", e => { if (!touchBox) e.preventDefault(); }, { passive: false });
     window.addEventListener("touchend", e => {
         if (touchY === null) return;
-        if (touchInPanel) { touchY = null; return; } // deslizar dentro del panel solo lo desplaza
         const dy = touchY - e.changedTouches[0].clientY;
         touchY = null;
-        if (Math.abs(dy) > 50) goTo(current + Math.sign(dy));
+        if (Math.abs(dy) <= 50 || animating) return;
+        const sign = Math.sign(dy);
+        if (touchBox) {
+            if (Math.abs(touchBox.scrollTop - touchScroll) > 2) return; // se desplazó la lista
+            if (!passEdge(touchBox, sign, performance.now())) return;
+        }
+        clearEdge();
+        goTo(current + sign);
     });
 
     // Teclado
@@ -313,6 +336,10 @@
 
     let resizeTimer;
     window.addEventListener("resize", () => {
+        if (Math.abs(vanishingX(window.innerWidth, window.innerHeight) - Forest.VP.x) > 120) {
+            location.reload(); // el bosque se genera alrededor del punto de fuga
+            return;
+        }
         setOrigin(); render();
         if (useRaster) { clearTimeout(resizeTimer); resizeTimer = setTimeout(rasterizeAll, 400); }
     });

@@ -171,9 +171,13 @@ button{
     line-height: .9;
 }
 
-.presentation__subtitle{
+/* ".stop-panel" delante para ganar a ".stop-panel p" (que deja margin-top a 0) */
+.stop-panel .presentation__subtitle{
     letter-spacing: 3px;
     font-size: 18px;
+    /* separación del título: su interlineado es muy cerrado (0.9) y las letras
+       con trazo descendente (g, j, p) quedaban casi tocando el subtítulo */
+    margin: 1.4em 0 0;
 }
 
 .scroll-hint{
@@ -188,9 +192,19 @@ button{
     text-shadow: 0 1px 8px rgba(30, 55, 65, .5);
 }
 
-.scroll-hint span{
+.scroll-hint .hint__arrow{
     display: inline-block;
     animation: hint-bounce 1.8s ease-in-out infinite;
+}
+
+/* Texto de la pista según el dispositivo: ratón/trackpad o pantalla táctil */
+.hint--touch{
+    display: none;
+}
+
+@media (pointer: coarse){
+    .hint--pointer{ display: none; }
+    .hint--touch{ display: inline; }
 }
 
 @keyframes hint-bounce{
@@ -477,6 +491,10 @@ button{
     transition: background-color .3s;
 }
 
+.nav__icon{
+    display: none;
+}
+
 .nav__content__item.is-active{
     background-color: rgba(255,255,255,.15);
 }
@@ -503,7 +521,134 @@ button{
     .stop-panel{
         transition: opacity .4s;
     }
-    .scroll-hint span{
+    .scroll-hint .hint__arrow{
         animation: none;
+    }
+}
+
+/* ---------- Móvil y pantallas estrechas ---------- */
+@media (max-width: 760px){
+    :root{
+        --nav-h: 58px;
+    }
+
+    /* Menú: barra superior con iconos */
+    .nav{
+        top: 0;
+        bottom: auto;
+        left: 0;
+        right: 0;
+        width: auto;
+        height: auto;
+        flex-direction: row;
+        align-items: center;
+        gap: 6px;
+        padding: calc(6px + env(safe-area-inset-top)) 12px 6px;
+        min-height: var(--nav-h);
+    }
+
+    .nav__logo span:last-child{
+        display: none;
+    }
+
+    .logo{
+        font-size: 30px;
+    }
+
+    .nav__content{
+        flex-direction: row;
+        width: auto;
+        flex: 1;
+        justify-content: center;
+        gap: 4px;
+    }
+
+    .nav__content li,
+    .nav__content li:first-child{
+        border: none;
+    }
+
+    .nav__content__item{
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 44px;   /* área táctil cómoda */
+        height: 44px;
+        padding: 0;
+        font-size: 18px;
+        border-radius: 10px;
+    }
+
+    .nav__icon{
+        display: inline-flex;
+    }
+
+    /* El texto se oculta a la vista pero lo siguen leyendo los lectores de pantalla */
+    .nav__label{
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+    }
+
+    .nav__social__network{
+        margin: 0;
+        gap: .7em;
+    }
+
+    /* Portada: texto abajo a la izquierda, sobre el suelo; el roble se ve arriba */
+    .stop-panel--home{
+        align-items: flex-start;
+        justify-content: flex-end;
+        padding: 0 20px 26vh;
+    }
+
+    .presentation{
+        font-size: clamp(32px, 10vw, 48px);
+    }
+
+    .stop-panel .presentation__subtitle{
+        font-size: 14px;
+        letter-spacing: 1.5px;
+        line-height: 1.5;
+    }
+
+    .scroll-hint{
+        left: 50%;
+        bottom: 4vh;
+        font-size: 13px;
+        white-space: nowrap;
+    }
+
+    /* Paneles: a todo el ancho, encima de la barra de menú */
+    .stop-panel--about,
+    .stop-panel--path,
+    .stop-panel--contact{
+        /* centrados en vertical en el espacio bajo la barra de menú */
+        top: calc(var(--nav-h) + env(safe-area-inset-top) + 12px);
+        left: 12px;
+        right: 12px;
+        bottom: calc(12px + env(safe-area-inset-bottom));
+        width: auto;
+        height: max-content;
+        max-height: calc(100% - var(--nav-h) - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 24px);
+        margin: auto 0;
+        padding: 1.4em 1.3em 1.2em;
+        font-size: 15px;
+    }
+
+    .stop-panel__title{
+        font-size: clamp(28px, 9vw, 40px);
+    }
+
+    .stop-panel--about,
+    .stop-panel--contact{
+        overflow-y: auto;
+    }
+
+    .job__role{
+        font-size: 15px;
     }
 }
