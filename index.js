@@ -8,10 +8,11 @@
         { depth: 0 },   // 0 · Entrada (Home)
         { depth: 12 },  // 1 · Raíces (About)
         { depth: 22 },  // 2 · El sendero (Experience)
+        { depth: 32 },  // 3 · El claro (Contact)
     ];
     // Capas de árboles del fondo (distancia z en metros) y semilla de cada una
     const LAYERS = [
-        { z: 10, seed: 11 }, { z: 18, seed: 37 }, { z: 30, seed: 41 }, { z: 42, seed: 89 },
+        { z: 10, seed: 11 }, { z: 18, seed: 37 }, { z: 30, seed: 41 }, { z: 42, seed: 89 }, { z: 56, seed: 97 },
     ];
     const HERO_Z = 3.8;          // el roble de la portada está a ~3,8 m
     const GRASS_Z = 4.2;         // franja de pasto en primer plano
@@ -20,6 +21,7 @@
     const DURATION = 1600;       // ms por tramo entre paradas
 
     const scene = document.getElementById("scene");
+    const clearingLight = document.getElementById("clearing-light");
     const panels = Array.from(document.querySelectorAll("[data-stop-panel]"));
     const navItems = Array.from(document.querySelectorAll("[data-goto]"));
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -99,6 +101,9 @@
             l.veil.style.opacity = alpha.toFixed(3);
             through *= 1 - alpha;
         }
+
+        // Luz cálida del claro: solo al acercarse a la última parada
+        clearingLight.style.opacity = clamp(p - (STOPS.length - 2), 0, 1).toFixed(3);
 
         // Paneles de contenido
         panels.forEach((panel, k) => {
@@ -207,18 +212,44 @@
     //     si sube es que el usuario ha vuelto a deslizar (aunque la inercia no acabara).
     const WHEEL_THRESHOLD = 25;
     let lastWheel = -Infinity, wheelAcc = 0, gestureUsed = false, gestureSign = 0, recent = [];
-    // ¿El evento ocurre dentro de un panel con scroll propio que aún puede moverse en esa dirección?
-    function scrollsInside(target, dy) {
-        const box = target instanceof Element && target.closest(".stop-panel__scroll");
-        if (!box) return false;
-        return dy > 0 ? box.scrollTop + box.clientHeight < box.scrollHeight - 1 : box.scrollTop > 0;
+    // Panel con scroll propio bajo el puntero (o null)
+    const scrollBoxOf = target => (target instanceof Element && target.closest(".stop-panel__scroll")) || null;
+    // ¿Ese panel aún puede desplazarse en esa dirección?
+    const canScroll = (box, dy) => dy > 0 ? box.scrollTop + box.clientHeight < box.scrollHeight - 1 : box.scrollTop > 0;
+
+    // Confirmación en el borde: al llegar al principio/final de una lista con scroll, el
+    // primer gesto que intenta salir solo "arma" la salida y muestra un aviso; hace falta
+    // otro gesto en la misma dirección (en EDGE_WINDOW ms) para cambiar de parada.
+    // Así un scroll de más dentro de la lista no te saca de la parada por accidente.
+    const EDGE_WINDOW = 2500;
+    let edgeArmed = null; // { sign, until }
+    function edgeHint(box, sign) {
+        const panel = box.closest(".stop-panel");
+        let hint = panel.querySelector(".edge-hint");
+        if (!hint) {
+            hint = document.createElement("p");
+            hint.className = "edge-hint";
+            hint.setAttribute("aria-live", "polite");
+            panel.appendChild(hint);
+        }
+        hint.textContent = sign < 0 ? "↑ Scroll again to go back" : "↓ Scroll again to continue";
+        hint.classList.toggle("edge-hint--top", sign < 0);
+        hint.classList.add("is-visible");
+        clearTimeout(hint._t);
+        hint._t = setTimeout(() => hint.classList.remove("is-visible"), EDGE_WINDOW);
+    }
+    function clearEdge() {
+        edgeArmed = null;
+        document.querySelectorAll(".edge-hint.is-visible").forEach(h => h.classList.remove("is-visible"));
     }
 
     window.addEventListener("wheel", e => {
         const d = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY; // deltaMode 1 = líneas
-        if (scrollsInside(e.target, d)) {
+        const box = scrollBoxOf(e.target);
+        if (box && canScroll(box, d)) {
             // scroll nativo dentro del panel; el resto de este gesto (y su inercia) no cambia de parada
             lastWheel = performance.now(); gestureUsed = true; gestureSign = Math.sign(d) || gestureSign;
+            if (edgeArmed && Math.sign(d) !== edgeArmed.sign) clearEdge();
             return;
         }
         e.preventDefault();
@@ -242,6 +273,13 @@
         wheelAcc += d;
         if (Math.abs(wheelAcc) >= WHEEL_THRESHOLD) {
             gestureUsed = true;
+            // Sobre una lista que ya está en su borde: el primer gesto solo arma la salida
+            if (box && !(edgeArmed && edgeArmed.sign === sign && now < edgeArmed.until)) {
+                edgeArmed = { sign, until: now + EDGE_WINDOW };
+                edgeHint(box, sign);
+                return;
+            }
+            clearEdge();
             goTo(current + sign);
         }
     }, { passive: false });

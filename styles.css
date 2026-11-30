@@ -338,6 +338,92 @@ button{
     opacity: 1;
 }
 
+/* Parada 3: Contact (el claro) */
+.stop-panel--contact{
+    top: 0;
+    bottom: 0;
+    height: max-content;
+    margin: auto 0;
+    right: 8vw;
+    width: min(30em, calc(100vw - 108px - 16vw));
+    padding: 2.2em 2.4em;
+    font-size: 17px;
+    line-height: 1.65;
+    background: rgba(20, 40, 45, .5);
+    border-left: 2px solid #E8C98A;
+}
+
+.stop-panel--contact .stop-panel__eyebrow{
+    color: #E8C98A;
+}
+
+.contact__links{
+    display: flex;
+    flex-wrap: wrap;
+    gap: .8em;
+    margin-top: 1.4em !important;
+}
+
+.contact__link{
+    display: inline-flex;
+    align-items: center;
+    gap: .5em;
+    padding: .6em 1.1em;
+    color: #fff;
+    text-decoration: none;
+    border: 1px solid rgba(255, 255, 255, .5);
+    border-radius: 999px;
+    transition: background-color .2s, border-color .2s;
+}
+
+.contact__link:hover,
+.contact__link:focus-visible{
+    background-color: rgba(232, 201, 138, .2);
+    border-color: #E8C98A;
+}
+
+/* Luz cálida del claro: degradado fijo, solo cambia su opacidad (barato de animar) */
+.clearing-light{
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0;
+    will-change: opacity;
+    background:
+        radial-gradient(ellipse 60% 55% at 72% 18%, rgba(255, 226, 170, .55), rgba(255, 226, 170, 0) 70%),
+        linear-gradient(180deg, rgba(255, 214, 150, .18), rgba(255, 214, 150, 0) 60%);
+}
+
+/* Aviso de confirmación al llegar al borde de una lista con scroll (index.js) */
+.edge-hint{
+    position: absolute;
+    left: 50%;
+    bottom: .6em;
+    transform: translateX(-50%) translateY(6px);
+    margin: 0;
+    padding: .35em .9em;
+    font-size: 12px;
+    letter-spacing: 1px;
+    white-space: nowrap;
+    color: #fff;
+    background: rgba(20, 40, 45, .85);
+    border: 1px solid rgba(169, 201, 143, .6);
+    border-radius: 999px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .25s, transform .25s;
+}
+
+.edge-hint--top{
+    bottom: auto;
+    top: .6em;
+}
+
+.edge-hint.is-visible{
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+}
+
 /* ---------- Menú ---------- */
 .nav{
     position: fixed;
@@ -395,13 +481,22 @@ button{
     background-color: rgba(255,255,255,.15);
 }
 
-.nav__content__item:disabled{
-    cursor: default;
-    opacity: .6;
-}
-
 .nav__social__network{
     margin-bottom: 3em;
+    display: flex;
+    gap: .7em;
+}
+
+.nav__social__network a{
+    color: #fff;
+    font-size: 18px;
+    opacity: .85;
+    transition: opacity .2s;
+}
+
+.nav__social__network a:hover,
+.nav__social__network a:focus-visible{
+    opacity: 1;
 }
 
 @media (prefers-reduced-motion: reduce){

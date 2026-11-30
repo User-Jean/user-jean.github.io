@@ -15,14 +15,14 @@
             <span>Jean Rojas</span>
         </button>
         <ul class="nav__content">
+            <li><button class="nav__content__item" data-goto="0">Home</button></li>
             <li><button class="nav__content__item" data-goto="1">About</button></li>
             <li><button class="nav__content__item" data-goto="2">Experience</button></li>
-            <li><button class="nav__content__item" disabled>Blog</button></li>
+            <li><button class="nav__content__item" data-goto="3">Contact</button></li>
         </ul>
         <div class="nav__social__network">
-            <i class="fab fa-linkedin"></i>
-            <i class="fab fa-github"></i>
-            <i class="fab fa-whatsapp"></i>
+            <a href="https://pe.linkedin.com/in/jean-paul-rojas-vidaurre-a33194170" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn"><i class="fab fa-linkedin"></i></a>
+            <a href="https://github.com/User-Jean" target="_blank" rel="noopener noreferrer" aria-label="GitHub"><i class="fab fa-github"></i></a>
         </div>
     </nav>
 
@@ -32,6 +32,8 @@
             <svg class="tree" id="tree" viewBox="0 0 1600 900" preserveAspectRatio="xMinYMin slice"></svg>
         </div>
         <div class="ground"></div>
+        <!-- Luz cálida del claro: aparece al llegar a la última parada -->
+        <div class="clearing-light" id="clearing-light"></div>
     </div>
 
     <!-- Paradas del recorrido -->
@@ -41,9 +43,9 @@
                 <div class="presentation__title">
                     <div>Hi,</div>
                     <div>I’m Jean Rojas</div>
-                    <div>web developer</div>
+                    <div>backend engineer</div>
                 </div>
-                <p class="presentation__subtitle">Backend Developer / Frontend Developer</p>
+                <p class="presentation__subtitle">Scalable systems · on the path to software architecture</p>
             </div>
             <p class="scroll-hint">Scroll to enter the forest <span aria-hidden="true">↓</span></p>
         </section>
@@ -61,7 +63,7 @@
             <div class="stop-panel__scroll">
                 <ol class="timeline">
                 <li class="job">
-                    <details open>
+                    <details>
                         <summary>
                             <span class="job__dates">Nov 2025 – Present</span>
                             <span class="job__role">Senior Java Backend Developer · <strong>Avantica</strong></span>
@@ -154,6 +156,16 @@
                 </li>
                 </ol>
             </div>
+        </section>
+
+        <section class="stop-panel stop-panel--contact" data-stop-panel id="contact">
+            <p class="stop-panel__eyebrow">03 · The clearing</p>
+            <h2 class="stop-panel__title">Let’s talk</h2>
+            <p>You made it through the forest. I’m always open to conversations about backend engineering, software architecture and new opportunities.</p>
+            <p class="contact__links">
+                <a class="contact__link" href="https://pe.linkedin.com/in/jean-paul-rojas-vidaurre-a33194170" target="_blank" rel="noopener noreferrer"><i class="fab fa-linkedin"></i> LinkedIn</a>
+                <a class="contact__link" href="https://github.com/User-Jean" target="_blank" rel="noopener noreferrer"><i class="fab fa-github"></i> GitHub</a>
+            </p>
         </section>
     </main>
 
