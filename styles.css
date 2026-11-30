@@ -41,7 +41,8 @@ ul{
     display: flex;
     flex-direction: column;
     justify-content: center;
-    align-items: center;
+    align-items: flex-end;
+    padding-right: 8vw;
 }
 
 .section__about{
@@ -65,8 +66,36 @@ ul{
 }
 
 .presentation{
-    font-size: 84px;
+    position: relative;
+    z-index: 1;
+    font-size: clamp(40px, 5vw, 84px);
     color: #fff;
+}
+
+/* Árbol estático (tree.js). Cubre toda la portada; el tronco queda bajo el menú borroso */
+.tree__wrap{
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.tree{
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+
+.tree__trunk{
+    fill: #34505B;
+}
+
+.tree__twigs{
+    fill: none;
+    stroke: #34505B;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    opacity: .5;
 }
 
 .presentation__title{
@@ -100,8 +129,9 @@ ul{
     justify-content: space-between;
     align-items: center;
     z-index: 2;
-    backdrop-filter: blur(5px);
-    background-color: rgba(0,0,0,.2);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    background-color: rgba(0,0,0,.15);
 }
 
 .nav__logo{
