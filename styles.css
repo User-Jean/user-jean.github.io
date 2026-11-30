@@ -49,6 +49,23 @@ button{
     display: block;
 }
 
+/* Modo imagen (Firefox, ver index.js): el canvas solo se ve durante la transición */
+.layer__raster{
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    visibility: hidden;
+}
+
+.scene.is-moving .layer__raster{
+    visibility: visible;
+}
+
+.scene.is-moving .layer svg{
+    visibility: hidden;
+}
+
 /* Velo de niebla entre capas: mismo degradado que el cielo */
 .veil{
     position: absolute;
@@ -69,6 +86,45 @@ button{
 
 .tree__trunk{
     fill: #34505B;
+}
+
+/* Corteza del roble principal (tree.js) */
+.tree__bark-light{
+    fill: #4C6B76;
+    opacity: .14;
+}
+
+.tree__bark-shade{
+    fill: #22363E;
+    opacity: .13;
+}
+
+.tree__bark-crack{
+    fill: none;
+    stroke: #263A42;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    opacity: .22;
+}
+
+.tree__bark-ridge{
+    fill: none;
+    stroke: #56747F;
+    stroke-width: .8;
+    stroke-linecap: round;
+    opacity: .18;
+}
+
+.tree__bark-knot{
+    fill: #2A3F47;
+    stroke: #4C6B76;
+    stroke-width: 1;
+    opacity: .3;
+}
+
+.forest__leaves{
+    fill: #6A9E7E;
+    fill-opacity: .75;
 }
 
 .forest__grass{
@@ -107,6 +163,8 @@ button{
 
 .presentation{
     font-size: clamp(40px, 5vw, 84px);
+    /* sombra muy suave: el texto se lee sobre la niebla clara y los troncos */
+    text-shadow: 0 2px 18px rgba(30, 55, 65, .45), 0 1px 3px rgba(30, 55, 65, .35);
 }
 
 .presentation__title{
@@ -120,13 +178,14 @@ button{
 
 .scroll-hint{
     position: absolute;
-    bottom: 4vh;
+    bottom: 16vh;
     left: calc(108px + (100% - 108px) / 2);
     transform: translateX(-50%);
     margin: 0;
     font-size: 14px;
     letter-spacing: 2px;
-    opacity: .85;
+    opacity: .9;
+    text-shadow: 0 1px 8px rgba(30, 55, 65, .5);
 }
 
 .scroll-hint span{
@@ -140,9 +199,12 @@ button{
 
 /* Parada 1: About */
 .stop-panel--about{
-    top: 50%;
+    /* centrado vertical sea cual sea la longitud del texto */
+    top: 0;
+    bottom: 0;
+    height: max-content;
+    margin: auto 0;
     right: 8vw;
-    margin-top: -12em;
     width: min(34em, calc(100vw - 108px - 16vw));
     padding: 2.2em 2.4em;
     font-size: 17px;
@@ -170,9 +232,110 @@ button{
     margin: 0 0 1em;
 }
 
-.stop-panel__interests{
-    opacity: .8;
+/* Parada 2: Experience (línea de tiempo) */
+.stop-panel--path{
+    top: 0;
+    bottom: 0;
+    height: max-content;
+    max-height: 86vh;
+    margin: auto 0;
+    right: 6vw;
+    width: min(46em, calc(100vw - 108px - 12vw));
+    padding: 2em 2.2em 1.4em;
+    display: flex;
+    flex-direction: column;
     font-size: 15px;
+    line-height: 1.6;
+    background: rgba(20, 40, 45, .55);
+    border-left: 2px solid #82B398;
+}
+
+.stop-panel__scroll{
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-right: .6em;
+    padding-left: 8px; /* deja ver entero el punto de cada hito */
+    margin-top: .2em;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255,255,255,.35) transparent;
+}
+
+.timeline{
+    list-style: none;
+    margin: 0;
+    padding: 0 0 0 1.3em;
+    border-left: 1px solid rgba(169, 201, 143, .5);
+}
+
+.job{
+    position: relative;
+    padding-bottom: 1.1em;
+}
+
+/* hito del sendero */
+.job::before{
+    content: "";
+    position: absolute;
+    left: calc(-1.3em - 5px);
+    top: .45em;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #A9C98F;
+    box-shadow: 0 0 0 3px rgba(20, 40, 45, .8);
+}
+
+.job summary{
+    list-style: none;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: .1em;
+}
+
+.job summary::-webkit-details-marker{
+    display: none;
+}
+
+.job__dates{
+    font-size: 12px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: #A9C98F;
+}
+
+.job__role{
+    font-size: 16px;
+}
+
+.job__client{
+    font-size: 13px;
+    opacity: .75;
+}
+
+.job__hl{
+    opacity: .9;
+}
+
+.job__hl::after{
+    content: "  +";
+    color: #A9C98F;
+}
+
+.job details[open] .job__hl::after{
+    content: "  –";
+}
+
+.job details > p{
+    margin: .6em 0 0;
+    font-size: 14px;
+    opacity: .92;
+}
+
+.job .job__tech{
+    font-size: 12.5px;
+    color: #A9C98F;
+    opacity: 1;
 }
 
 /* ---------- Menú ---------- */
@@ -222,8 +385,8 @@ button{
 .nav__content__item{
     display: block;
     width: 100%;
-    padding: .8em 1.5em;
-    font-size: 18px;
+    padding: .8em .4em;
+    font-size: 16px;
     text-align: center;
     transition: background-color .3s;
 }

@@ -16,6 +16,7 @@
         </button>
         <ul class="nav__content">
             <li><button class="nav__content__item" data-goto="1">About</button></li>
+            <li><button class="nav__content__item" data-goto="2">Experience</button></li>
             <li><button class="nav__content__item" disabled>Blog</button></li>
         </ul>
         <div class="nav__social__network">
@@ -50,9 +51,109 @@
         <section class="stop-panel stop-panel--about" data-stop-panel id="about">
             <p class="stop-panel__eyebrow">01 · The roots</p>
             <h2 class="stop-panel__title">About me</h2>
-            <p>I’m a backend developer based in Peru. I build the parts of a system nobody sees but everything depends on, mostly with Java and Spring.</p>
-            <p>Lately I’ve been looking up from the code to the whole forest: how services talk to each other, how they scale, fail and recover. That’s the path I’m on, from backend developer to software architect.</p>
-            <p class="stop-panel__interests">Also into networking, artificial intelligence, cybersecurity and a good video game.</p>
+            <p>I’m a backend engineer with 7 years of experience. I enjoy understanding the business behind each requirement and designing systems that are scalable, clear and easy to evolve. My goal is to become a software architect. I’m passionate about continuous learning and keeping up with the latest trends in software and technology.</p>
+            <p>When I’m not coding, I enjoy playing video games.</p>
+        </section>
+
+        <section class="stop-panel stop-panel--path" data-stop-panel id="experience">
+            <p class="stop-panel__eyebrow">02 · The path</p>
+            <h2 class="stop-panel__title">Experience</h2>
+            <div class="stop-panel__scroll">
+                <ol class="timeline">
+                <li class="job">
+                    <details open>
+                        <summary>
+                            <span class="job__dates">Nov 2025 – Present</span>
+                            <span class="job__role">Senior Java Backend Developer · <strong>Avantica</strong></span>
+                            <span class="job__client">Client: Scotiabank</span>
+                            <span class="job__hl">Modernizing banking microservices on Google Cloud</span>
+                        </summary>
+                        <p>Maintaining and modernizing banking microservices on Google Cloud within a layered BFF and business API architecture: remediating security vulnerabilities, migrating services to Java 25, managing secrets, JKS keystores and security policies, and deploying through GitOps with Argo CD on Kubernetes.</p>
+                        <p>Proposed moving the reactive Spring WebFlux services back to imperative Spring with Java virtual threads, to simplify the code while keeping high concurrency.</p>
+                        <p class="job__tech">Java 25 · Spring WebFlux · Spring Boot · Google Cloud · Kubernetes · Argo CD</p>
+                    </details>
+                </li>
+                <li class="job">
+                    <details>
+                        <summary>
+                            <span class="job__dates">Aug 2024 – Nov 2025</span>
+                            <span class="job__role">Senior Java Backend Developer · <strong>NTT DATA</strong></span>
+                            <span class="job__client">Client: BCP</span>
+                            <span class="job__hl">High-concurrency personalized offers in a layered API architecture</span>
+                        </summary>
+                        <p>Worked in a highly regulated banking environment, with strict change management and mandatory code reviews, and learned how governance protects critical systems at scale.</p>
+                        <p><strong>“Para ti” (personalized offers):</strong> worked on the high-concurrency service that recommends personal-loan products to customers, within a layered API architecture (experience APIs for web and mobile, business APIs and core). During a tech-lead transition I took ownership of the data-source work, deciding with the architect to back the offers with Azure Cosmos DB (MongoDB API) while the source API wasn’t available, and applied a cache-aside strategy in the experience layer to protect the business APIs under load. Offer data flowed through Kafka, whose TLS connections required managing JKS keystore and truststore changes across teams.</p>
+                        <p><strong>Business banking:</strong> supported the web platform for corporate customers, tuning Kubernetes resources (pods and memory) and decommissioning legacy components.</p>
+                        <p>Built reactive services with Spring WebFlux and took part in the early migration to Quarkus.</p>
+                        <p class="job__tech">Java · Spring WebFlux · Quarkus · Azure Cosmos DB (MongoDB API) · Kafka · Azure Kubernetes Service · Azure API Management · Azure Blob Storage · HashiCorp Vault · JKS</p>
+                    </details>
+                </li>
+                <li class="job">
+                    <details>
+                        <summary>
+                            <span class="job__dates">Jul 2023 – Jul 2024</span>
+                            <span class="job__role">Backend Engineer · <strong>Stefanini</strong></span>
+                            <span class="job__client">Client: Comsatel (GPS fleet tracking)</span>
+                            <span class="job__hl">Designed a hot-loaded rules engine that decodes GPS messages in under 100 ms</span>
+                        </summary>
+                        <p>My first large team and my first time with Kubernetes. The core challenge, and the reason the client hired the team, was decoding the raw byte streams sent by GPS devices, whose message formats varied by model.</p>
+                        <p><strong>I designed the solution:</strong> a spreadsheet-like web interface where parsing and transformation rules could be defined, which the backend turned into executable code and hot-loaded at runtime, with no redeploys. This kept processing under the agreed 100 ms per message, a target that interpreted scripting couldn’t reach. I also became the go-to person on the project, onboarding and guiding new team members as they joined.</p>
+                        <p>I also built the real-time TCP communication with the devices using Spring Integration, and contract-first REST microservices with Spring Boot, deployed on Kubernetes in Oracle Cloud. Worked within a strict delivery pipeline: Flyway migrations, SonarQube quality gates and GitLab CI/CD.</p>
+                        <p class="job__tech">Spring Boot · Spring Integration · Java Reflection · TCP sockets · Kubernetes · Oracle Cloud · OpenAPI · Flyway · SonarQube · GitLab CI/CD</p>
+                    </details>
+                </li>
+                <li class="job">
+                    <details>
+                        <summary>
+                            <span class="job__dates">Dec 2022 – Jul 2023</span>
+                            <span class="job__role">Backend & Cloud Engineer · <strong>Red Pontis</strong></span>
+                            <span class="job__client">Client: Auna, Saga Falabella</span>
+                            <span class="job__hl">Owned the backend and AWS infrastructure of a serverless payments SaaS</span>
+                        </summary>
+                        <p>Joined as a developer and quickly took ownership of the backend and the AWS infrastructure in a two-person team, working on a payments SaaS that lets companies accept online payments without building their own payment gateway.</p>
+                        <p><strong>Auna:</strong> built recurring and per-appointment payment flows integrated with a payment processor’s APIs, as event-driven serverless services with Quarkus on AWS Lambda, API Gateway, SQS queues and triggers, secured with Cognito and with email notifications through Amazon SES.</p>
+                        <p><strong>Saga Falabella:</strong> deployed containerized services on Amazon ECS with Fargate.</p>
+                        <p class="job__tech">Quarkus · AWS Lambda · API Gateway · SQS · SES · Cognito · ECS Fargate · S3</p>
+                    </details>
+                </li>
+                <li class="job">
+                    <details>
+                        <summary>
+                            <span class="job__dates">Jul 2022 – Dec 2022</span>
+                            <span class="job__role">Full Stack Developer · <strong>CSTI</strong></span>
+                            <span class="job__client">Client: Promart</span>
+                            <span class="job__hl">Contract management service with React and Spring Boot</span>
+                        </summary>
+                        <p>Built a contract management service covering the full contract lifecycle, including amendments (addenda). Developed the React frontend and the Spring Boot backend on Oracle, with email notifications through Azure cloud services and CI/CD deployments with Azure DevOps.</p>
+                        <p class="job__tech">React · Spring Boot · Oracle · Azure · Azure DevOps</p>
+                    </details>
+                </li>
+                <li class="job">
+                    <details>
+                        <summary>
+                            <span class="job__dates">Dec 2021 – Jun 2022</span>
+                            <span class="job__role">Integration Developer · <strong>Software Enterprise Services</strong></span>
+                            <span class="job__client">Client: a major international bank</span>
+                            <span class="job__hl">Banking integration layer with IBM DataPower</span>
+                        </summary>
+                        <p>Worked on the banking integration layer between legacy and modern systems, configuring IBM DataPower services to transform fixed-format messages into XML and route them between applications.</p>
+                        <p class="job__tech">IBM DataPower · XML · System integration · Banking</p>
+                    </details>
+                </li>
+                <li class="job">
+                    <details>
+                        <summary>
+                            <span class="job__dates">Jan 2020 – Jan 2022</span>
+                            <span class="job__role">Full Stack Developer · <strong>NTT DATA</strong></span>
+                            
+                            <span class="job__hl">Internal ticketing system on AWS, built end to end</span>
+                        </summary>
+                        <p>Built an internal ticketing system for the company’s employees as part of a small team that owned the whole lifecycle: development, testing and deployment. Developed Spring Boot microservices and a React frontend, deployed on Tomcat servers running on AWS EC2, where we also hosted and managed the database.</p>
+                        <p class="job__tech">Spring Boot · React · Microservices · AWS EC2 · Tomcat</p>
+                    </details>
+                </li>
+                </ol>
+            </div>
         </section>
     </main>
 

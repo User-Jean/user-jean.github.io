@@ -7,13 +7,15 @@
     const STOPS = [
         { depth: 0 },   // 0 · Entrada (Home)
         { depth: 12 },  // 1 · Raíces (About)
+        { depth: 22 },  // 2 · El sendero (Experience)
     ];
     // Capas de árboles del fondo (distancia z en metros) y semilla de cada una
     const LAYERS = [
-        { z: 10, seed: 11 }, { z: 18, seed: 37 }, { z: 30, seed: 41 },
+        { z: 10, seed: 11 }, { z: 18, seed: 37 }, { z: 30, seed: 41 }, { z: 42, seed: 89 },
     ];
     const HERO_Z = 3.8;          // el roble de la portada está a ~3,8 m
     const GRASS_Z = 4.2;         // franja de pasto en primer plano
+    const VISIBLE_DEPTH = 2;     // capas de árboles visibles hacia atrás
     const FOREST_VIS = 0.4;      // cuánto se ven los árboles del fondo (0-1); solo el roble es nítido
     const DURATION = 1600;       // ms por tramo entre paradas
 
@@ -84,10 +86,16 @@
         // Velos: cada capa debe verse con intensidad FOREST_VIS * vis(r). Como la tapan su
         // velo y todos los velos de las capas más cercanas, cada velo aporta solo lo que
         // falta respecto a lo que ya taparon los anteriores (transmitancia acumulada).
-        let through = 1;
+        // Solo se ven las VISIBLE_DEPTH capas más cercanas que aún no se han pasado.
+        // "ahead" cuenta cuántas capas hay delante (las que se están pasando cuentan
+        // parcialmente), así la siguiente aparece suavemente mientras otra se va.
+        let through = 1, ahead = 0;
         for (const l of forest) {
+            const show = clamp(VISIBLE_DEPTH - ahead, 0, 1);
+            ahead += l.pass;
+            l.el.style.opacity = (l.pass * show).toFixed(3);
             const target = FOREST_VIS * vis(l.r);
-            const alpha = clamp(1 - target / through, 0, 1) * l.pass;
+            const alpha = clamp(1 - target / through, 0, 1) * l.pass * show;
             l.veil.style.opacity = alpha.toFixed(3);
             through *= 1 - alpha;
         }
@@ -102,6 +110,72 @@
         });
     }
 
+    // --- Modo imagen (Firefox) ---
+    // Firefox vuelve a dibujar los SVG en cada fotograma cuando cambia su escala, y con
+    // tanto detalle la transición se atasca. Por eso, en Firefox, cada capa se convierte
+    // una vez en un <canvas> (una imagen) del tamaño de la pantalla. Durante la transición
+    // se muestra el canvas (escalar una imagen es barato); al llegar se vuelve al SVG,
+    // que se ve nítido a cualquier escala. Chrome no lo necesita.
+    // (?raster en la URL lo fuerza en cualquier navegador, para probarlo.)
+    const useRaster = /firefox/i.test(navigator.userAgent) || /[?&]raster\b/.test(location.search);
+    const STYLE_PROPS = ["fill", "fill-opacity", "stroke", "stroke-width", "stroke-opacity",
+        "stroke-linecap", "stroke-linejoin", "opacity"];
+
+    // Copia al clon los estilos que vienen del CSS (en una imagen SVG no se aplica styles.css)
+    function inlineStyles(src, dst) {
+        const a = src.querySelectorAll("[class]"), b = dst.querySelectorAll("[class]");
+        a.forEach((el, i) => {
+            const cs = getComputedStyle(el);
+            for (const prop of STYLE_PROPS) b[i].setAttribute(prop, cs.getPropertyValue(prop));
+        });
+    }
+
+    async function rasterize(layer) {
+        const svg = layer.el.querySelector("svg");
+        const dpr = window.devicePixelRatio || 1;
+        const w = Math.round(window.innerWidth * dpr), h = Math.round(window.innerHeight * dpr);
+        const clone = svg.cloneNode(true);
+        inlineStyles(svg, clone);
+        clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+        clone.setAttribute("width", w);
+        clone.setAttribute("height", h);
+        // Al dibujarse en un canvas no se respeta "xMinYMin slice", así que se recorta a
+        // mano: el viewBox pasa a ser exactamente la zona visible en pantalla.
+        const s = Math.max(window.innerWidth / Forest.W, window.innerHeight / Forest.H);
+        clone.setAttribute("viewBox", `0 0 ${(window.innerWidth / s).toFixed(2)} ${(window.innerHeight / s).toFixed(2)}`);
+        clone.setAttribute("preserveAspectRatio", "none");
+        const url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(clone)], { type: "image/svg+xml" }));
+        try {
+            const img = new Image();
+            img.src = url;
+            await img.decode();
+            const canvas = layer.canvas || document.createElement("canvas");
+            canvas.className = "layer__raster";
+            canvas.width = w;
+            canvas.height = h;
+            canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+            if (!layer.canvas) { layer.canvas = canvas; layer.el.appendChild(canvas); }
+        } finally {
+            URL.revokeObjectURL(url);
+        }
+    }
+
+    let rasterReady = false;
+    async function rasterizeAll() {
+        rasterReady = false;
+        for (const l of layers) {
+            // una capa cada vez, dejando respirar al navegador entre medias
+            await new Promise(r => setTimeout(r, 30));
+            await rasterize(l);
+        }
+        rasterReady = true;
+    }
+
+    function showRaster(on) {
+        if (!useRaster || !rasterReady) return;
+        scene.classList.toggle("is-moving", on);
+    }
+
     function goTo(target) {
         target = clamp(target, 0, STOPS.length - 1);
         if (animating || target === current) return;
@@ -111,6 +185,7 @@
         if (reduceMotion) { p = target; render(); return; }
 
         animating = true;
+        showRaster(true);
         const from = p, start = performance.now();
         const duration = DURATION * Math.abs(target - from);
         (function step(now) {
@@ -118,7 +193,7 @@
             p = lerp(from, target, ease(t));
             render();
             if (t < 1) requestAnimationFrame(step);
-            else animating = false;
+            else { animating = false; showRaster(false); }
         })(start);
     }
 
@@ -132,9 +207,21 @@
     //     si sube es que el usuario ha vuelto a deslizar (aunque la inercia no acabara).
     const WHEEL_THRESHOLD = 25;
     let lastWheel = -Infinity, wheelAcc = 0, gestureUsed = false, gestureSign = 0, recent = [];
+    // ¿El evento ocurre dentro de un panel con scroll propio que aún puede moverse en esa dirección?
+    function scrollsInside(target, dy) {
+        const box = target instanceof Element && target.closest(".stop-panel__scroll");
+        if (!box) return false;
+        return dy > 0 ? box.scrollTop + box.clientHeight < box.scrollHeight - 1 : box.scrollTop > 0;
+    }
+
     window.addEventListener("wheel", e => {
-        e.preventDefault();
         const d = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY; // deltaMode 1 = líneas
+        if (scrollsInside(e.target, d)) {
+            // scroll nativo dentro del panel; el resto de este gesto (y su inercia) no cambia de parada
+            lastWheel = performance.now(); gestureUsed = true; gestureSign = Math.sign(d) || gestureSign;
+            return;
+        }
+        e.preventDefault();
         const sign = Math.sign(d), mag = Math.abs(d);
         if (!sign) return;
         const now = performance.now();
@@ -160,11 +247,15 @@
     }, { passive: false });
 
     // Swipe en móvil
-    let touchY = null;
-    window.addEventListener("touchstart", e => { touchY = e.touches[0].clientY; }, { passive: true });
-    window.addEventListener("touchmove", e => e.preventDefault(), { passive: false });
+    let touchY = null, touchInPanel = false;
+    window.addEventListener("touchstart", e => {
+        touchY = e.touches[0].clientY;
+        touchInPanel = e.target instanceof Element && !!e.target.closest(".stop-panel__scroll");
+    }, { passive: true });
+    window.addEventListener("touchmove", e => { if (!touchInPanel) e.preventDefault(); }, { passive: false });
     window.addEventListener("touchend", e => {
         if (touchY === null) return;
+        if (touchInPanel) { touchY = null; return; } // deslizar dentro del panel solo lo desplaza
         const dy = touchY - e.changedTouches[0].clientY;
         touchY = null;
         if (Math.abs(dy) > 50) goTo(current + Math.sign(dy));
@@ -182,11 +273,16 @@
     // Menú
     navItems.forEach(n => n.addEventListener("click", () => goTo(Number(n.dataset.goto))));
 
-    window.addEventListener("resize", () => { setOrigin(); render(); });
+    let resizeTimer;
+    window.addEventListener("resize", () => {
+        setOrigin(); render();
+        if (useRaster) { clearTimeout(resizeTimer); resizeTimer = setTimeout(rasterizeAll, 400); }
+    });
+    if (useRaster) window.addEventListener("load", () => rasterizeAll().catch(() => { rasterReady = false; }));
     setOrigin();
     render();
     navItems.forEach(n => n.classList.toggle("is-active", Number(n.dataset.goto) === current));
 
     // Para pruebas: Journey.jump(0.5) coloca la cámara en un punto concreto sin animar
-    window.Journey = { goTo, jump(x) { p = x; render(); } };
+    window.Journey = { goTo, jump(x) { p = x; render(); }, rasterize: () => rasterizeAll() };
 })();

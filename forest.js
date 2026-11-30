@@ -56,66 +56,196 @@ window.Forest = (function () {
         return "M" + left.join(" L") + " L" + right.reverse().join(" L") + "Z";
     }
 
-    // Un árbol tipo roble: tronco nudoso, 2-4 ramas gruesas en zigzag y ramitas finas.
-    // k = píxeles (del viewBox) por metro a esa distancia.
-    function drawTree(parts, rnd, bx, by, k, detail) {
-        const between = (a, b) => a + rnd() * (b - a);
-        const height = between(10, 15), trunkH = height * between(0.35, 0.5), trunkW = between(0.55, 0.95);
-
-        // Tronco
-        const lean = between(-0.4, 0.4) * k;
-        const tk = [[bx, by + 0.3 * k]];
-        for (let i = 1; i <= 3; i++) {
-            tk.push([bx + lean * i / 3 + between(-0.12, 0.12) * k, by - trunkH * k * i / 3]);
-        }
-        const trunk = polyline(tk, trunkW * k * 1.25, trunkW * k * 0.75, 18, rnd);
-        parts.wood.push(taperedShape(trunk));
-        const top = tk[tk.length - 1];
-
-        // Ramas gruesas
-        const limbs = 2 + Math.floor(rnd() * 3);
-        for (let j = 0; j < limbs; j++) {
-            const side = j % 2 === 0 ? -1 : 1;
-            let a = -Math.PI / 2 + side * between(0.25, 0.85);
-            const len = (height - trunkH) * between(0.55, 0.95) * k;
-            const steps = 3 + Math.floor(rnd() * 2);
-            let x = top[0], y = top[1] + between(0, 0.25) * trunkH * k;
-            const knots = [[x, y]];
-            for (let s = 0; s < steps; s++) {
-                a += between(-0.45, 0.45) + 0.15 * (-Math.PI / 2 - a);
-                x += Math.cos(a) * len / steps;
-                y += Math.sin(a) * len / steps;
-                knots.push([x, y]);
-            }
-            const w0 = trunkW * k * between(0.3, 0.42);
-            const pts = polyline(knots, w0, w0 * 0.25, steps * 6, rnd);
-            parts.wood.push(taperedShape(pts));
-            if (detail > 0) {
-                // ramitas a lo largo de la rama y en la punta
-                for (let i = 6; i < pts.length; i += 5 + Math.floor(rnd() * 4)) {
-                    const up = rnd() < 0.55;
-                    twig(parts, rnd, pts[i].x, pts[i].y, up ? -Math.PI / 2 + between(-0.7, 0.7) : between(0.2, 1) * (rnd() < 0.5 ? 1 : -1) + (rnd() < 0.5 ? 0 : Math.PI),
-                        between(0.9, 1.6) * k, pts[i].w * 0.35, detail - 1, up ? -Math.PI / 2 : Math.PI / 2, up ? 0.3 : 0.2, k);
-                }
-                twig(parts, rnd, x, y, a, between(1.2, 2) * k, w0 * 0.25, detail, -Math.PI / 2, 0.15, k);
-            }
-        }
+    function cubic(p0, p1, p2, p3, t) {
+        const u = 1 - t;
+        return [
+            u * u * u * p0[0] + 3 * u * u * t * p1[0] + 3 * u * t * t * p2[0] + t * t * t * p3[0],
+            u * u * u * p0[1] + 3 * u * u * t * p1[1] + 3 * u * t * t * p2[1] + t * t * t * p3[1],
+        ];
     }
 
-    function twig(parts, rnd, x, y, angle, len, width, depth, target, pull, k) {
-        const between = (a, b) => a + rnd() * (b - a);
-        const x2 = x + Math.cos(angle) * len, y2 = y + Math.sin(angle) * len;
-        const kink = between(-0.18, 0.18) * len;
-        const mx = (x + x2) / 2 + Math.cos(angle + Math.PI / 2) * kink;
-        const my = (y + y2) / 2 + Math.sin(angle + Math.PI / 2) * kink;
-        const seg = `M${f1(x)},${f1(y)} L${f1(mx)},${f1(my)} L${f1(x2)},${f1(y2)}`;
-        parts.twigs[width > 6 ? 0 : width > 2.5 ? 1 : 2].push(seg);
-        if (depth <= 0) return;
-        const n = rnd() < 0.25 ? 1 : 2;
-        for (let i = 0; i < n; i++) {
-            const side = n === 1 ? between(-0.4, 0.4) : (i === 0 ? -1 : 1) * between(0.35, 0.8);
-            twig(parts, rnd, x2, y2, angle + side + pull * (target - angle), len * between(0.66, 0.8), width * 0.66, depth - 1, target, pull, k);
+    // Curva guía rota en tramos con codos (zigzag de roble), igual que en tree.js
+    function sampleGnarly(rnd, curve, w0, w1, n, nodes, amp) {
+        const knots = [];
+        for (let i = 0; i <= nodes; i++) {
+            const t = i / nodes;
+            const [x, y] = cubic(...curve, t);
+            const [ax, ay] = cubic(...curve, Math.max(t - 0.01, 0));
+            const [bx, by] = cubic(...curve, Math.min(t + 0.01, 1));
+            const l = Math.hypot(bx - ax, by - ay) || 1;
+            const off = i === 0 ? 0 : (rnd() * 2 - 1) * amp;
+            knots.push([x - (by - ay) / l * off, y + (bx - ax) / l * off]);
         }
+        return polyline(knots, w0, w1, n, rnd);
+    }
+
+    // Roble del fondo: el árbol COMPLETO del que el roble principal (tree.js) es solo
+    // la mitad derecha. Mismo tronco; a cada lado, la misma media copa — rama principal
+    // que se arquea, rama media, ramas secundarias y ramitas con hojas — reflejada a la
+    // izquierda. Variaciones: una mitad es la "principal" (tamaño completo) y la otra
+    // algo más pequeña y alta; la rama que sube aparece una sola vez, hacia un lado.
+    // Coordenadas base: las del roble principal (base del tronco en 95,960; el tronco
+    // termina en 150,340, que hace de eje para reflejar).
+    function drawOak(parts, rnd, bx, by, s) {
+        const between = (a, b) => a + rnd() * (b - a);
+        const leafLen = Math.max(13 * s * 1.8, 5);
+        const major = rnd() < 0.5 ? 1 : -1;
+        // Niveles de ramitas: 2 de cerca; 1 en los árboles lejanos (allí apenas se ven)
+        const D = s < 0.25 ? 1 : 2;
+
+        // Transformación de cada mitad: h = 1 (derecha) o -1 (izquierda), "size" encoge
+        // la media copa respecto al eje del tronco y "lift" la sube.
+        // (el ancho se reduce un 20 % para que la copa sea más redondeada y menos abierta)
+        const half = (h, size, lift) => ({
+            h,
+            P: ([x, y]) => [bx + (55 + h * (x - 150) * size * 0.8) * s, by + (y - 960 - lift * (960 - y) / 1050) * s],
+            ang: a => (h > 0 ? a : Math.PI - a),
+            size,
+            sx: size * 0.8,
+        });
+
+        function twig(x, y, angle, len, width, depth, target, pull) {
+            const x2 = x + Math.cos(angle) * len, y2 = y + Math.sin(angle) * len;
+            const kink = between(-0.18, 0.18) * len;
+            const mx = (x + x2) / 2 + Math.cos(angle + Math.PI / 2) * kink;
+            const my = (y + y2) / 2 + Math.sin(angle + Math.PI / 2) * kink;
+            parts.twigs[width > 5 ? 0 : width > 2 ? 1 : 2].push(`M${f1(x)},${f1(y)} L${f1(mx)},${f1(my)} L${f1(x2)},${f1(y2)}`);
+            if (depth === 0 || len < 4) {
+                // Racimo de 3-6 hojas en cada punta (2-3 en los árboles lejanos, donde son diminutas)
+                const n = s < 0.25 ? 2 + Math.floor(rnd() * 2) : 3 + Math.floor(rnd() * 4);
+                for (let i = 0; i < n; i++) {
+                    parts.leaves.push(leafPath(x2 + (rnd() - 0.5) * leafLen * 1.6, y2 + (rnd() - 0.5) * leafLen * 1.4,
+                        angle + (rnd() - 0.5) * 2.8, leafLen * (0.8 + rnd() * 0.5)));
+                }
+                return;
+            }
+            // y alguna hoja suelta a lo largo de la ramita
+            if (s >= 0.25 && rnd() < 0.5) {
+                const u = 0.3 + rnd() * 0.6;
+                parts.leaves.push(leafPath(x + (x2 - x) * u, y + (y2 - y) * u, angle + (rnd() - 0.5) * 2.4, leafLen * (0.8 + rnd() * 0.4)));
+            }
+            const n = rnd() < 0.25 ? 1 : 2;
+            for (let i = 0; i < n; i++) {
+                const side = n === 1 ? between(-0.4, 0.4) : (i === 0 ? -1 : 1) * between(0.35, 0.8);
+                twig(x2, y2, angle + side + pull * (target - angle), len * between(0.68, 0.82), width * 0.66, depth - 1, target, pull);
+            }
+        }
+
+        // Sin las ramificaciones más finas: 2 niveles de ramitas (el roble principal usa 4-5)
+        function sprout(H, pts, from, to, every, gravity) {
+            for (let i = Math.floor(pts.length * from); i < pts.length * to; i += every + Math.floor(rnd() * every)) {
+                const p = pts[i];
+                if (rnd() < 0.45) {
+                    twig(p.x, p.y - p.w * 0.3, -Math.PI / 2 + between(-0.6, 0.6), between(60, 130) * s * H.size,
+                        Math.min(p.w * 0.3, 12 * s), D, -Math.PI / 2, 0.35);
+                } else {
+                    const a = rnd() < 0.75 ? between(0.15, 0.9) : Math.PI - between(0.2, 0.8);
+                    twig(p.x, p.y + p.w * 0.3, H.ang(a), between(40, 85) * s * H.size,
+                        Math.min(p.w * 0.22, 8 * s), D, Math.PI / 2, gravity * 0.35);
+                }
+            }
+        }
+
+        const knot = p => parts.wood.push(circle(p.x, p.y, p.w / 2));
+
+        function subLimb(H, p, angle, len, w) {
+            const steps = 3 + Math.floor(rnd() * 3);
+            const knots = [[p.x, p.y]];
+            let x = p.x, y = p.y, a = H.ang(angle);
+            for (let i = 0; i < steps; i++) {
+                a += between(-0.5, 0.5) + 0.12 * (-Math.PI / 2 - a);
+                x += Math.cos(a) * len * s * H.size / steps;
+                y += Math.sin(a) * len * s * H.size / steps;
+                knots.push([x, y]);
+            }
+            const pts = polyline(knots, w * s, Math.max(w * 0.25, 2) * s, steps * 8, rnd);
+            parts.wood.push(taperedShape(pts));
+            knot(pts[0]);
+            parts.wood.push(circle(x, y, pts[pts.length - 1].w / 2));
+            sprout(H, pts, 0.3, 0.9, 5, 0.4);
+            twig(x, y, a, between(35, 60) * s, Math.max(w * 0.25, 2) * s, 2, -Math.PI / 2, 0.15);
+            twig(x, y, a + 0.6 * H.h, between(30, 50) * s, Math.max(w * 0.2, 1.5) * s, 2, Math.PI / 2, 0.15);
+        }
+
+        // Media copa: rama principal + rama media + ramas secundarias + ramitas
+        function halfCrown(H, withTrunk) {
+            const limb = sampleGnarly(rnd, [[150, 340], [172, 150], [430, 70], [860, -90]].map(H.P), 104 * s, 14 * s, 84, 7, 28 * s);
+            if (withTrunk) {
+                const trunk = sampleGnarly(rnd, [[95, 960], [80, 780], [130, 520], [150, 340]].map(H.P), 190 * s, 110 * s, 40, 5, 8 * s);
+                parts.wood.push(taperedShape(trunk.concat(limb.slice(1))));
+            } else {
+                parts.wood.push(taperedShape(limb));
+                knot(limb[0]);
+            }
+            knot(limb[limb.length - 1]);
+
+            const m = limb[31], o = (dx, dy) => [m.x + H.h * dx * s * H.sx, m.y + dy * s * H.size];
+            const mid = sampleGnarly(rnd, [[m.x, m.y], o(180, 20), o(360, -40), o(520, -220)], 32 * s, 8 * s, 60, 6, 24 * s);
+            parts.wood.push(taperedShape(mid));
+            knot(mid[0]); knot(mid[mid.length - 1]);
+
+            subLimb(H, limb[20], -0.25, between(150, 210), 34);
+            subLimb(H, limb[48], -0.05, between(140, 190), 22);
+            subLimb(H, mid[22], 0.15, between(130, 180), 18);
+            subLimb(H, mid[40], -0.4, between(110, 150), 12);
+
+            sprout(H, limb, 0.12, 0.98, 4, 0.55);
+            sprout(H, mid, 0.2, 0.95, 5, 0.5);
+            for (const br of [limb, mid]) {
+                const e = br[br.length - 1], q = br[br.length - 4];
+                const a = Math.atan2(e.y - q.y, e.x - q.x);
+                twig(e.x, e.y, a, between(50, 80) * s, e.w * 0.6, 2, -Math.PI / 2, 0.2);
+                twig(e.x, e.y, a + 0.5 * H.h, between(40, 70) * s, e.w * 0.5, 2, Math.PI / 2, 0.2);
+            }
+        }
+
+        const big = half(major, 1, 0);
+        const small = half(-major, between(0.7, 0.9), between(40, 110));
+        halfCrown(big, true);
+        halfCrown(small, false);
+
+        // Ramas centrales: llenan el hueco en "V" entre las dos medias copas. Salen de lo
+        // alto del tronco hacia arriba, una inclinada a cada lado, con sus ramas
+        // secundarias, ramitas y hojas.
+        const [cx, cy] = big.P([150, 340]);
+        for (const l of [-1, 1]) {
+            const C = { h: l, ang: a => (l > 0 ? a : Math.PI - a), size: 1 };
+            const tipX = cx + l * between(60, 150) * s, tipY = cy - between(380, 500) * s;
+            const center = sampleGnarly(rnd, [[cx, cy + 40 * s], [cx + l * 15 * s, cy - 120 * s],
+                [cx + l * 60 * s, cy - 280 * s], [tipX, tipY]], 70 * s, 12 * s, 50, 5, 16 * s);
+            parts.wood.push(taperedShape(center));
+            knot(center[center.length - 1]);
+            subLimb(C, center[18], -0.7, between(110, 160), 26);
+            subLimb(C, center[34], -0.9, between(90, 130), 16);
+            subLimb({ ...C, h: -l, ang: a => (l > 0 ? Math.PI - a : a) }, center[26], -0.8, between(90, 140), 20);
+            sprout(C, center, 0.2, 0.95, 4, 0.3);
+            const e = center[center.length - 1];
+            twig(e.x, e.y, -Math.PI / 2 + l * 0.2, between(50, 80) * s, e.w * 0.6, D, -Math.PI / 2, 0.2);
+            twig(e.x, e.y, -Math.PI / 2 - l * 0.4, between(40, 70) * s, e.w * 0.5, D, -Math.PI / 2, 0.2);
+        }
+
+        // Rama que sube: una sola vez, hacia un lado al azar
+        const U = rnd() < 0.5 ? big : small;
+        const upper = sampleGnarly(rnd, [[145, 420], [175, 280], [230, 130], [260, -60]].map(U.P), 80 * s, 14 * s, 48, 4, 18 * s);
+        parts.wood.push(taperedShape(upper));
+        knot(upper[0]); knot(upper[upper.length - 1]);
+        subLimb(U, upper[24], 0.1, between(120, 160), 22);
+        sprout(U, upper, 0.3, 0.95, 6, 0.4);
+        const e = upper[upper.length - 1];
+        twig(e.x, e.y, -Math.PI / 2, between(50, 80) * s, e.w * 0.6, 2, -Math.PI / 2, 0.2);
+    }
+
+    // Círculo como subtrazado (para juntar muchos en un solo "d")
+    const circle = (cx, cy, r) =>
+        `M${f1(cx - r)},${f1(cy)}a${f1(r)},${f1(r)} 0 1,0 ${f1(2 * r)},0a${f1(r)},${f1(r)} 0 1,0 ${f1(-2 * r)},0`;
+
+    // Hoja suelta como subtrazado: base, punta y dos curvas laterales
+    function leafPath(x, y, ang, len) {
+        const tx = x + Math.cos(ang) * len, ty = y + Math.sin(ang) * len;
+        const mx = (x + tx) / 2, my = (y + ty) / 2;
+        const px = -Math.sin(ang) * len * 0.35, py = Math.cos(ang) * len * 0.35;
+        const r0 = Math.round; // coordenadas enteras: trazados más ligeros
+        return `M${r0(x)},${r0(y)}Q${r0(mx + px)},${r0(my + py)} ${r0(tx)},${r0(ty)}Q${r0(mx - px)},${r0(my - py)} ${r0(x)},${r0(y)}Z`;
     }
 
     // Hierba: una franja de briznas (triángulos finos y algo inclinados) a lo largo de y,
@@ -141,12 +271,15 @@ window.Forest = (function () {
         const top = baseGround + 0.15 * k;
         const defs = el("defs", {}, svg);
         const grad = el("linearGradient", { id, gradientUnits: "userSpaceOnUse", x1: 0, y1: f1(top), x2: 0, y2: f1(top + Math.max(1.5 * k, 60)) }, defs);
-        el("stop", { offset: 0, "stop-color": "#557A6C" }, grad);
+        // El borde superior se difumina (de transparente a opaco en 0,3 m): sin franjas
+        const fade = (0.3 * k) / Math.max(1.5 * k, 60);
+        el("stop", { offset: 0, "stop-color": "#557A6C", "stop-opacity": 0 }, grad);
+        el("stop", { offset: fade.toFixed(3), "stop-color": "#557A6C" }, grad);
         el("stop", { offset: 1, "stop-color": "#3C5752" }, grad);
         return () => {
             el("rect", { x: -W, y: f1(top), width: 3 * W, height: 2 * H, fill: `url(#${id})` }, svg);
-            el("path", { d: grassStrip(rnd, top + 0.5, k, 0.12, 0.4), class: "forest__grass" }, svg);
-            el("path", { d: grassStrip(rnd, top + 0.12 * k, k, 0.06, 0.22), class: "forest__grass forest__grass--light" }, svg);
+            el("path", { d: grassStrip(rnd, top + 0.25 * k, k, 0.12, 0.4), class: "forest__grass" }, svg);
+            el("path", { d: grassStrip(rnd, top + 0.35 * k, k, 0.06, 0.22), class: "forest__grass forest__grass--light" }, svg);
         };
     }
 
@@ -171,25 +304,28 @@ window.Forest = (function () {
         const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: "xMinYMin slice", "aria-hidden": "true" });
         const baseGround = VP.y + EYE * k;
         const drawGrass = ground(svg, rnd, baseGround, k, `ground-${seed}`);
-        const parts = { wood: [], twigs: [[], [], []] };
-        const detail = z < 16 ? 2 : 1;
+        const parts = { wood: [], twigs: [[], [], []], leaves: [] };
         const baseY = baseGround;
         const reach = 1400 / k; // metros a cada lado que caben en pantalla (con margen)
         for (const side of [-1, 1]) {
-            let X = between(2.5, 5);
+            let X = between(3, 6);
             while (X < reach) {
                 const bx = VP.x + side * X * k + between(-0.5, 0.5) * k;
-                drawTree(parts, rnd, bx, baseY + between(-0.3, 0.3) * k, k, detail);
-                X += between(5, 9);
+                // Tamaño relativo al roble principal (que está a 3,8 m, k ≈ 237): el mismo árbol
+                // a esta distancia, entre 1,2 y 1,7 veces más grande para variar.
+                // la base queda por debajo de donde el suelo ya es opaco: nunca flota
+                drawOak(parts, rnd, bx, baseY + between(0.5, 0.8) * k, (k / 237) * between(1.0, 1.4));
+                X += between(8, 13);
             }
         }
-        // Un solo <path> para la madera y tres para las ramitas (por grosor):
-        // muchos menos elementos que dibujar al escalar las capas.
+        // Un <path> para la madera, tres para las ramitas (por grosor) y uno para las hojas
         el("path", { d: parts.wood.join(" "), class: "tree__trunk" }, svg);
         const twigs = el("g", { class: "tree__twigs" }, svg);
-        [8, 4, 1.5].forEach((w, i) => {
+        [6, 3, 1.2].forEach((w, i) => {
             if (parts.twigs[i].length) el("path", { d: parts.twigs[i].join(" "), "stroke-width": w }, twigs);
         });
+        // Follaje: un único <path> por capa, de un solo color
+        el("path", { d: parts.leaves.join(""), class: "forest__leaves" }, svg);
         drawGrass();
         return svg;
     }
